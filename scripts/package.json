@@ -1,0 +1,4 @@
+{
+  "//": "渲染层是 ES Module（<script type=\"module\"> + import），而根目录 package.json 不能加 type:module（main.js / preload.js 是 CommonJS）。这个文件把 scripts/ 目录显式声明为 ESM，避免 Node 一边警告一边重新解析。浏览器不读 package.json，不受影响。",
+  "type": "module"
+}

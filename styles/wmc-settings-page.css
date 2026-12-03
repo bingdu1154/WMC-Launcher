@@ -1,0 +1,649 @@
+/* =============================================================================
+   WMC 启动器 · 启动器设置页
+   -----------------------------------------------------------------------------
+   分三块：
+     1) 设置页本身（分区 / 行 / 分段选择器 / 主色圆点 / 实时预览）
+     2) 个性化变体：密度、圆角、面板材质、动效开关
+     3) 深色主题：只覆盖 token，不改结构
+   ============================================================================= */
+
+@layer wmc.panels {
+
+  /* ★ 第 119 轮：不再写死 760px。原来窄条卡在左边，右边一大片空白，
+     看着像「只做了一半」。现在铺满内容区，设置项按可用宽度自动分两列。 */
+  .wmc-set {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 1180px;
+  }
+
+  /* ================================================================ 分区 */
+  .wmc-set__section {
+    flex: 0 0 auto;
+    background: var(--wmc-mat-panel);
+    background-image: var(--wmc-mat-grain);
+    border: var(--wmc-hairline-w) solid var(--wmc-line);
+    border-radius: var(--wmc-r-lg);
+    overflow: hidden;
+  }
+
+  .wmc-set__head {
+    padding: 11px 16px 9px;
+    background: var(--wmc-paper-2);
+    border-bottom: 1px solid var(--wmc-line);
+  }
+
+  .wmc-set__title {
+    font-family: var(--wmc-font-serif);
+    font-size: var(--wmc-fs-md);
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-ink);
+  }
+
+  .wmc-set__hint {
+    margin-top: 2px;
+    font-size: 0.656rem;
+    line-height: 1.6;
+    color: var(--wmc-ink-3);
+  }
+
+  /* 设置项按宽度自动排两列：宽窗口不用一路往下拉 */
+  .wmc-set__body {
+    padding: 4px 16px 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    column-gap: 28px;
+    align-content: start;
+  }
+
+  /* 动作条横跨整行 */
+  .wmc-set__actions { grid-column: 1 / -1; }
+
+  /* ================================================================ 行 */
+  .wmc-set__row {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--wmc-hairline);
+    min-width: 0;
+  }
+
+  .wmc-set__row:last-child { border-bottom: 0; }
+
+  .wmc-set__label {
+    flex: none;
+    width: 92px;
+    padding-top: 5px;
+    font-size: var(--wmc-fs-sm);
+    color: var(--wmc-ink-2);
+  }
+
+  .wmc-set__ctl {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* 分段控件在窄列里可以换行，不硬撑出容器 */
+  .wmc-set__seg { flex-wrap: wrap; max-width: 100%; }
+
+  .wmc-set__note {
+    margin-top: 5px;
+    font-size: 0.656rem;
+    line-height: 1.6;
+    color: var(--wmc-ink-4);
+  }
+
+  .wmc-set__value {
+    display: inline-block;
+    padding-top: 5px;
+    font-family: var(--wmc-font-mono);
+    font-size: var(--wmc-fs-xs);
+    color: var(--wmc-ink-2);
+  }
+
+  /* ================================================================ 分段选择器 */
+  /* 桌面软件的分段控件：一条细边框，选中段是实心主色，没有浮起的阴影 */
+  .wmc-set__seg {
+    display: inline-flex;
+    padding: 2px;
+    background: var(--wmc-paper-2);
+    border: 1px solid var(--wmc-line);
+    border-radius: var(--wmc-r-sm);
+  }
+
+  .wmc-set__segBtn {
+    padding: 4px 14px;
+    font-family: inherit;
+    font-size: var(--wmc-fs-xs);
+    color: var(--wmc-ink-3);
+    background: transparent;
+    border: 0;
+    border-radius: var(--wmc-r-xs);
+    cursor: pointer;
+    transition: color var(--wmc-dur-fast) var(--wmc-ease),
+                background-color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-set__segBtn:hover { color: var(--wmc-ink); }
+
+  .wmc-set__segBtn.is-active {
+    color: var(--wmc-on-primary, #F7FBF8);
+    background: var(--wmc-jade);
+    font-weight: var(--wmc-fw-medium);
+  }
+
+  /* ================================================================ 主色圆点 */
+  .wmc-set__accentWrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 2px;
+  }
+
+  .wmc-set__accents {
+    display: flex;
+    gap: 7px;
+  }
+
+  .wmc-set__accent {
+    /* 圆点底色由 JS 内联设置（每个预设一个色），这里给个兜底 */
+    --dot: var(--wmc-jade);
+    position: relative;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--dot, #3D6B4F);
+    cursor: pointer;
+    transition: transform var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-set__accent:hover { transform: scale(1.12); }
+
+  /* 选中：外面套一圈同色细环，中间一个白点 */
+  .wmc-set__accent.is-active {
+    box-shadow: 0 0 0 2px var(--wmc-mat-panel), 0 0 0 3px var(--dot, #3D6B4F);
+  }
+
+  .wmc-set__accent.is-active::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    background: #FFFFFF;
+    border-radius: 50%;
+  }
+
+  .wmc-set__accentName {
+    font-size: var(--wmc-fs-xs);
+    color: var(--wmc-ink-3);
+  }
+
+  /* ================================================================ 按钮 */
+  .wmc-set__actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 12px;
+  }
+
+  .wmc-set__btn {
+    padding: 5px 14px;
+    font-family: inherit;
+    font-size: var(--wmc-fs-xs);
+    color: var(--wmc-ink-2);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-line-2);
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease),
+                border-color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-set__btn:hover { border-color: var(--wmc-ink-4); background: var(--wmc-paper-hover); }
+
+  /* =========================================================================
+     个性化 ①：界面密度（紧凑）
+     ========================================================================= */
+  .wmc-scope.is-compact .wmc-rc__row { padding: 7px 10px; }
+  .wmc-scope.is-compact .wmc-rc__rowDesc { display: none; }
+  .wmc-scope.is-compact .wmc-is__sectionBody { padding: 8px 11px 9px; gap: 6px; }
+  .wmc-scope.is-compact .wmc-set__body { padding: 2px 14px 10px; }
+  .wmc-scope.is-compact .wmc-set__row { padding: 7px 0; }
+  .wmc-scope.is-compact .wmc-nav__item { padding-top: 5px; padding-bottom: 5px; }
+  .wmc-scope.is-compact .wmc-page { padding-left: 16px; padding-right: 16px; }
+  .wmc-scope.is-compact .wmc-hero { padding: 18px 22px; min-height: 164px; }
+  .wmc-scope.is-compact .wmc-quick { padding: 10px 11px 11px; gap: 5px; }
+  .wmc-scope.is-compact .wmc-panel__bd { padding: 10px 14px 12px; }
+
+  /* =========================================================================
+     个性化 ②：圆角（硬角 / 圆润）
+     ========================================================================= */
+  .wmc-scope.is-radius-sharp {
+    --wmc-r-xs: 0px;
+    --wmc-r-sm: 2px;
+    --wmc-r-md: 3px;
+    --wmc-r-lg: 4px;
+  }
+
+  .wmc-scope.is-radius-soft {
+    --wmc-r-xs: 6px;
+    --wmc-r-sm: 9px;
+    --wmc-r-md: 13px;
+    --wmc-r-lg: 18px;
+  }
+
+  /* =========================================================================
+     个性化 ③：面板材质
+       · flat  纯色（默认，最像工具）
+       · paper 纸纹：极弱的横向纤维
+       · grain 颗粒：细噪点
+     ========================================================================= */
+  .wmc-scope.is-mat-paper {
+    --wmc-mat-grain: repeating-linear-gradient(0deg,
+      rgba(35, 32, 28, 0.012) 0 1px, transparent 1px 3px);
+  }
+
+  .wmc-scope.is-mat-grain {
+    --wmc-mat-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  }
+
+  .wmc-scope.is-mat-flat { --wmc-mat-grain: none; }
+
+  /* =========================================================================
+     个性化 ④：关闭动效
+     ========================================================================= */
+  .wmc-scope.is-no-motion *,
+  .wmc-scope.is-no-motion *::before,
+  .wmc-scope.is-no-motion *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* =========================================================================
+     个性化 ⑤：字号缩放
+     -------------------------------------------------------------------------
+     ★ 第 122 轮修复「字号改了没反应」：
+       原来只改了 .wmc-scope 的 font-size，但页面里 300 多处字号全是写死的 px，
+       父元素字号变了对它们毫无影响 —— 所以拖到 110% 看上去一模一样。
+       现在：① 所有 font-size 已改成 rem；
+             ② 缩放系数作用在**根元素**上（见 wmc-prefs.js 的 applyPrefs），
+                rem 是相对根元素计算的，这样才会真正等比放大 / 缩小。
+       这里不再重复设置 .wmc-scope 的 font-size，避免和 primitives 打架。 */
+
+  /* =========================================================================
+     深色主题：只覆盖 token，不改结构
+     ★ 要调深色配色，改这里的变量就够，选择器不用动。
+     ========================================================================= */
+  .wmc-scope.is-dark {
+    --wmc-bg: #1B1C1A;
+    --wmc-paper: #232521;
+    --wmc-paper-2: #2A2C27;
+    --wmc-paper-3: #33352F;
+    --wmc-paper-hover: #2E302B;
+
+    --wmc-ink: #EDEAE3;
+    --wmc-ink-2: #C4C0B7;
+    --wmc-ink-3: #948F85;
+    --wmc-ink-4: #6E6A62;
+
+    --wmc-line: rgba(237, 234, 227, 0.11);
+    --wmc-line-2: rgba(237, 234, 227, 0.18);
+    --wmc-hairline: rgba(237, 234, 227, 0.08);
+    --wmc-scrim: rgba(0, 0, 0, 0.62);
+
+    --wmc-jade: #6E9E7C;
+    --wmc-jade-deep: #86B593;
+    --wmc-jade-soft: rgba(110, 158, 124, 0.16);
+    --wmc-jade-line: rgba(110, 158, 124, 0.32);
+
+    --wmc-cinnabar: #C96A4C;
+    --wmc-cinnabar-dark: #B45C41;
+    --wmc-cinnabar-soft: rgba(201, 106, 76, 0.16);
+    --wmc-cinnabar-line: rgba(201, 106, 76, 0.34);
+
+    --wmc-gold: #C79A4E;
+    --wmc-gold-deep: #D3AE72;
+    --wmc-gold-line: rgba(199, 154, 78, 0.34);
+    --wmc-gold-weak: rgba(199, 154, 78, 0.18);
+    --wmc-gold-soft: #5A4A2C;
+
+    --wmc-indigo: #6E8AA0;
+    --wmc-indigo-soft: rgba(80, 108, 128, 0.86);
+    --wmc-jade-green: #7FB08C;
+
+    /* 深色下「层级」靠更亮的表面色，不靠阴影 */
+    --wmc-mat-panel: #232521;
+    --wmc-sh-1: none;
+    --wmc-sh-2: none;
+    --wmc-sh-3: 0 10px 26px rgba(0, 0, 0, 0.42);
+    --wmc-sh-lift: 0 10px 26px rgba(0, 0, 0, 0.46);
+    --wmc-sh-float: none;
+    --wmc-sh-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --wmc-sh-nav: 1px 0 0 rgba(0, 0, 0, 0.5);
+
+    /* 侧栏在深色下更暗一档，和主区分开 */
+    --wmc-nav-bg-from: #191A18;
+    --wmc-nav-bg-to: #141513;
+    --wmc-nav-card: rgba(237, 234, 227, 0.05);
+    --wmc-nav-card-line: rgba(237, 234, 227, 0.09);
+
+    --wmc-on-dark: #EDEAE3;
+    --wmc-on-dark-2: rgba(237, 234, 227, 0.62);
+    --wmc-on-dark-3: rgba(237, 234, 227, 0.36);
+
+    color-scheme: dark;
+  }
+
+  /* 深色下顶栏 / 面板底色由 token 带着走，这里只补几个写死过白的地方 */
+  .wmc-scope.is-dark .wmc-topbar { background: var(--wmc-paper-2); }
+
+  .wmc-scope.is-dark .wmc-select__panel,
+  .wmc-scope.is-dark .wmc-select__opt {
+    background-color: #2A2C27;
+    color: var(--wmc-ink-2);
+  }
+
+  .wmc-scope.is-dark .wmc-select__opt:hover,
+  .wmc-scope.is-dark .wmc-select__opt.is-active { background-color: #34362F; }
+
+  .wmc-scope.is-dark .wmc-toast {
+    background: #2E302B;
+    border-color: rgba(237, 234, 227, 0.12);
+  }
+
+  /* 贴图小方块在深色下压一点亮度，不然太跳 */
+  .wmc-scope.is-dark .wmc-hero__block { filter: brightness(0.86); }
+  .wmc-scope.is-dark .wmc-almanac__fan { filter: brightness(0.8); }
+}
+
+@layer wmc.panels {
+  /* =========================================================================
+     第 129 轮恢复：关于页的制作者 / 参考名单
+     ========================================================================= */
+  .wmc-credit {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: 10px;
+    transition: all 160ms var(--wmc-ease);
+  }
+
+  .wmc-credit + .wmc-credit { margin-top: 8px; }
+
+  .wmc-credit:hover {
+    border-color: rgba(122, 178, 164, 0.5);
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .wmc-credit__avatar {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(20, 40, 34, 0.12);
+    line-height: 0;
+  }
+
+  .wmc-credit__avatar svg,
+  .wmc-credit__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .wmc-credit__img { object-fit: contain; }
+
+  .wmc-credit__avatar.has-img {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 3px;
+    box-sizing: border-box;
+  }
+
+  .wmc-credit__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .wmc-credit__head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wmc-credit__name {
+    font-family: var(--wmc-font-serif);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--wmc-ink);
+  }
+
+  .wmc-credit__role {
+    padding: 0 6px;
+    font-size: 10px;
+    line-height: 16px;
+    border-radius: 3px;
+    color: var(--wmc-jade-deep);
+    background: rgba(78, 140, 126, 0.12);
+    border: 1px solid rgba(78, 140, 126, 0.22);
+  }
+
+  .wmc-credit__desc {
+    font-size: 11.5px;
+    line-height: 1.62;
+    color: var(--wmc-ink-3);
+  }
+
+  .wmc-credit__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .wmc-credit__link {
+    font-family: var(--wmc-font-en);
+    font-size: 11.5px;
+    color: var(--wmc-jade-deep);
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(78, 140, 126, 0.45);
+    padding-bottom: 1px;
+    transition: all 140ms var(--wmc-ease);
+  }
+
+  .wmc-credit__link:hover {
+    color: var(--wmc-jade);
+    border-bottom-color: var(--wmc-jade);
+  }
+
+  .wmc-scope.is-dark .wmc-credit {
+    background: rgba(38, 48, 54, 0.85);
+    border-color: rgba(200, 220, 214, 0.12);
+  }
+
+  .wmc-scope.is-dark .wmc-credit__avatar.has-img {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* =========================================================================
+     第 129 轮：整合包自定义图标（从 mrpack 里提取的 pack.png / icon.png）
+     ========================================================================= */
+  .wmc-packIcon {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: rgba(122, 178, 164, 0.1);
+    image-rendering: pixelated;
+  }
+}
+
+@layer wmc.panels {
+  /* =========================================================================
+     第 133 轮：关于页的「检测更新」
+     ========================================================================= */
+  .wmc-set__updateCtl {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .wmc-set__updStatus {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--wmc-ink-3);
+    word-break: break-word;
+  }
+
+  .wmc-set__updBarWrap {
+    width: 100%;
+    max-width: 320px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(122, 178, 164, 0.18);
+    overflow: hidden;
+  }
+
+  .wmc-set__updBar {
+    height: 100%;
+    width: 0;
+    border-radius: 2px;
+    background: var(--wmc-jade);
+    transition: width 200ms var(--wmc-ease);
+  }
+
+  .wmc-set__sourceRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .wmc-set__input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    font-family: var(--wmc-font-en);
+    font-size: 12px;
+    color: var(--wmc-ink);
+    background: var(--wmc-bg);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: 6px;
+    outline: none;
+  }
+
+  .wmc-set__input:focus { border-color: var(--wmc-jade); }
+
+  .wmc-set__btn--primary {
+    color: #fff;
+    background: var(--wmc-jade);
+    border-color: transparent;
+  }
+
+  .wmc-set__btn--primary:hover { background: var(--wmc-jade-deep); }
+
+  .wmc-scope.is-dark .wmc-set__input {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--wmc-ink);
+  }
+}
+
+@layer wmc.panels {
+  /* 第 134 轮：更新按钮组 */
+  .wmc-set__updateBtns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wmc-set__updateCtl { gap: 9px; }
+}
+
+@layer wmc.panels {
+  /* ═══════════════════════════════════════════════════════════════════════════
+     第 135 轮：更新区块改为整行全宽
+     ---------------------------------------------------------------------------
+     之前用 row(label, control) 两列布局，控件区有一百多像素高，
+     左列却只有一个「检查更新」标签 —— 下面整条空白，很难看。
+     现在标题和按钮一行，其余内容占满整行。
+     ═══════════════════════════════════════════════════════════════════════════ */
+  .wmc-set__updBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--wmc-hairline);
+    /* ★ 关键：.wmc-set__body 是 auto-fit 多列网格。
+       不加这行，这块只占一格，左边会空出一整列。 */
+    grid-column: 1 / -1;
+  }
+
+  /* 同样需要横跨整行的普通行（版本号那行） */
+  .wmc-set__row--wide { grid-column: 1 / -1; }
+
+  .wmc-set__updHead {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .wmc-set__updTitle {
+    flex: none;
+    min-width: 96px;
+    font-family: var(--wmc-font-serif);
+    font-size: 12.5px;
+    color: var(--wmc-ink-2);
+  }
+
+  .wmc-set__updMode {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  .wmc-set__updModeLabel {
+    font-size: 12px;
+    color: var(--wmc-ink-3);
+  }
+
+  /* 输入框占满可用宽度，不再被 520px 卡住 */
+  .wmc-set__updBlock .wmc-set__sourceRow {
+    max-width: 100%;
+  }
+
+  .wmc-set__updBlock .wmc-set__input {
+    min-width: 220px;
+  }
+
+  .wmc-set__updPending {
+    color: var(--wmc-jade-deep);
+  }
+}

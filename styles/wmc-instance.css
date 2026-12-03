@@ -1,0 +1,583 @@
+/* =============================================================================
+   WMC 启动器 · 版本实例（首页版本切换行 / 重命名弹窗 / 实例管理页）
+   -----------------------------------------------------------------------------
+   首页版本行：自定义下拉 + 铅笔（重命名）+ 打开目录
+   实例卡：名字 / 游戏版本 / 加载器 / 体积 / 状态（完整 / 缺文件）+ 操作按钮
+   弹窗：z-index 交给 .wmc-portal（9999），此处只负责观感。
+   ============================================================================= */
+
+@layer wmc.panels {
+
+  /* ================================================================ 首页版本切换行 */
+  .wmc-hero__versionRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 2px 0 12px;
+    min-height: 38px;
+  }
+
+  .wmc-verPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 10px 5px 13px;
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: var(--wmc-r-md);
+    box-shadow: var(--wmc-sh-1);
+  }
+
+  .wmc-verPill__label {
+    font-size: 0.719rem;
+    letter-spacing: 0.06em;
+    color: var(--wmc-ink-3);
+    white-space: nowrap;
+  }
+
+  /* 没有版本时：朱砂提示，绝不显示假版本号 */
+  .wmc-verPill--none {
+    background: var(--wmc-cinnabar-soft);
+    border-color: var(--wmc-cinnabar-line);
+  }
+
+  .wmc-verPill--none .wmc-verPill__label { color: var(--wmc-cinnabar-dark); }
+
+  .wmc-verPill__badge {
+    padding: 0 6px;
+    font-size: 0.625rem;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    color: var(--wmc-jade-deep);
+    background: var(--wmc-jade-soft);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: var(--wmc-r-xs);
+  }
+
+  .wmc-verIconBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    color: var(--wmc-ink-3);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+    transition: color var(--wmc-dur-fast) var(--wmc-ease),
+                border-color var(--wmc-dur-fast) var(--wmc-ease),
+                transform var(--wmc-dur-fast) var(--wmc-ease),
+                background-color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-verIconBtn:hover {
+    color: var(--wmc-jade-deep);
+    border-color: var(--wmc-jade-line);
+    background: var(--wmc-paper-hover);
+    transform: translateY(-1px);
+  }
+
+  .wmc-verIconBtn[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* ================================================================ 实例卡（实例管理页） */
+  .wmc-instList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wmc-instCard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-md);
+    box-shadow: var(--wmc-sh-float);
+    transition: transform var(--wmc-dur) var(--wmc-ease),
+                border-color var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-instCard:hover { transform: translateY(-2px); border-color: var(--wmc-jade-line); }
+
+  .wmc-instCard.is-current { border-color: var(--wmc-jade); }
+
+  .wmc-instCard__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.938rem;
+    font-weight: var(--wmc-fw-bold);
+    letter-spacing: 0.03em;
+    color: var(--wmc-ink);
+  }
+
+  .wmc-instCard__current {
+    padding: 0 6px;
+    font-size: 0.625rem;
+    letter-spacing: 0.05em;
+    color: var(--wmc-on-dark);
+    background: var(--wmc-jade);
+    border-radius: var(--wmc-r-xs);
+  }
+
+  .wmc-instCard__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 6px;
+    font-size: 0.719rem;
+    color: var(--wmc-ink-3);
+  }
+
+  .wmc-instCard__meta b { color: var(--wmc-ink-2); font-weight: var(--wmc-fw-medium); }
+
+  /* 版本隔离标签：开=青玉实心，关=灰描边 */
+  .wmc-instCard__iso {
+    padding: 0 6px;
+    font-size: 0.625rem;
+    letter-spacing: 0.05em;
+    color: var(--wmc-ink-3);
+    background: rgba(43, 58, 66, 0.06);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-xs);
+  }
+
+  .wmc-instCard__iso.is-on {
+    color: var(--wmc-on-dark);
+    background: var(--wmc-jade);
+    border-color: var(--wmc-jade);
+  }
+
+  .wmc-instCard__state {
+    font-size: 0.719rem;
+    color: var(--wmc-jade-deep);
+  }
+
+  .wmc-instCard__state--warn { color: var(--wmc-cinnabar-dark); }
+
+  .wmc-instCard__acts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 卡片上的操作按钮都要有足够点击面积（避免被挤成小竖条） */
+  .wmc-instCard__acts > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 76px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .wmc-instCard__acts .wmc-btn__ic { display: inline-flex; }
+  .wmc-instCard__acts .wmc-btn__ic svg { display: block; }
+
+  .wmc-instEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 44px 20px;
+    text-align: center;
+    background: var(--wmc-mat-panel);
+    border: 1px dashed var(--wmc-jade-line);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  .wmc-instEmpty__seal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--wmc-jade);
+    background: var(--wmc-jade-soft);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  .wmc-instEmpty__title { font-size: 0.875rem; color: var(--wmc-ink); letter-spacing: 0.05em; }
+  .wmc-instEmpty__hint { font-size: 0.75rem; color: var(--wmc-ink-3); }
+
+  /* ================================================================ 小弹窗（重命名 / 缺文件） */
+  .wmc-inst {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--wmc-scrim);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-inst.is-open { opacity: 1; }
+
+  .wmc-inst__panel {
+    width: min(460px, 92vw);
+    padding: 20px 22px 18px;
+    background: linear-gradient(160deg, var(--wmc-paper), var(--wmc-paper-2));
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-lg);
+    box-shadow: var(--wmc-sh-float), var(--wmc-sh-2);
+    /* 从左往右滑入，收回同样慢 */
+    transform: translateX(var(--wmc-slide-from));
+    transition: transform var(--wmc-slide-dur) var(--wmc-slide-ease);
+  }
+
+  .wmc-inst.is-open .wmc-inst__panel { transform: none; }
+
+  .wmc-inst__hd {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--wmc-hairline);
+  }
+
+  .wmc-inst__title {
+    font-family: var(--wmc-font-serif);
+    font-size: 1.063rem;
+    font-weight: var(--wmc-fw-bold);
+    letter-spacing: 0.06em;
+    color: var(--wmc-ink);
+  }
+
+  .wmc-inst__panel--cinnabar .wmc-inst__title { color: var(--wmc-cinnabar-dark); }
+
+  .wmc-inst__sub {
+    margin-top: 4px;
+    font-size: 0.719rem;
+    line-height: 1.6;
+    color: var(--wmc-ink-3);
+  }
+
+  .wmc-inst__close {
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+    color: var(--wmc-ink-3);
+    background: transparent;
+    border: 0;
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+  }
+
+  .wmc-inst__close:hover { color: var(--wmc-deep); background: rgba(35, 32, 28, 0.06); }
+
+  .wmc-inst__body {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 14px 0 4px;
+  }
+
+  .wmc-inst__label { font-size: 0.719rem; letter-spacing: 0.05em; color: var(--wmc-ink-3); }
+
+  .wmc-inst__input {
+    width: 100%;
+    padding: 9px 12px;
+    font-family: var(--wmc-font-en);
+    font-size: 0.875rem;
+    color: var(--wmc-ink);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-sm);
+  }
+
+  .wmc-inst__input:focus {
+    outline: none;
+    border-color: var(--wmc-jade-line);
+    box-shadow: 0 0 0 3px var(--wmc-jade-soft);
+  }
+
+  .wmc-inst__hint { font-size: 0.719rem; color: var(--wmc-ink-3); }
+  .wmc-inst__hint.is-warn { color: var(--wmc-cinnabar-dark); }
+
+  .wmc-inst__meta { font-size: 0.719rem; line-height: 1.7; color: var(--wmc-ink-4); }
+
+  .wmc-inst__reason {
+    font-size: 0.781rem;
+    line-height: 1.7;
+    color: var(--wmc-ink-2);
+  }
+
+  .wmc-inst__list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.75rem;
+    line-height: 1.85;
+    color: var(--wmc-cinnabar-dark);
+  }
+
+  .wmc-inst__error {
+    display: none;
+    padding: 9px 12px;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--wmc-cinnabar-dark);
+    background: var(--wmc-cinnabar-soft);
+    border: 1px solid var(--wmc-cinnabar-line);
+    border-radius: var(--wmc-r-sm);
+  }
+
+  .wmc-inst__error.is-on { display: block; }
+
+  .wmc-inst__ft {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--wmc-hairline);
+  }
+
+  .wmc-inst__primary {
+    padding: 9px 22px;
+    font-family: var(--wmc-font-serif);
+    font-size: 0.844rem;
+    font-weight: var(--wmc-fw-bold);
+    letter-spacing: 0.1em;
+    color: var(--wmc-on-dark);
+    background: linear-gradient(170deg, var(--wmc-cinnabar), var(--wmc-cinnabar) 55%, var(--wmc-cinnabar-dark));
+    border: 1px solid var(--wmc-cinnabar-dark);
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255, 244, 241, 0.3);
+    transition: transform var(--wmc-dur-fast) var(--wmc-ease), filter var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-inst__primary:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .wmc-inst__primary[disabled] { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  .wmc-inst__ghost {
+    padding: 9px 18px;
+    font-family: var(--wmc-font-serif);
+    font-size: 0.813rem;
+    letter-spacing: 0.08em;
+    color: var(--wmc-ink-2);
+    background: transparent;
+    border: 1px solid var(--wmc-line-2);
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+  }
+
+  .wmc-inst__ghost:hover { color: var(--wmc-deep); border-color: var(--wmc-jade-line); }
+
+  /* 崩溃日志弹窗：等宽、可滚动、朱砂色标题，日志用 textContent 防注入 */
+  .wmc-crash__hd {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .wmc-crash__label {
+    font-size: 0.719rem;
+    letter-spacing: 0.05em;
+    color: var(--wmc-cinnabar-dark);
+  }
+
+  .wmc-crash__path {
+    font-family: var(--wmc-font-mono);
+    font-size: 0.656rem;
+    color: var(--wmc-ink-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ── 真实 Java 异常栈（最醒目：朱砂实底 + 4px 左粗边 + 等宽字体） ── */
+  .wmc-crash__stack {
+    padding: 12px 14px;
+    margin-bottom: 6px;
+    background: var(--wmc-cinnabar-soft);
+    border: 1px solid var(--wmc-cinnabar-line);
+    border-left: 4px solid var(--wmc-cinnabar);
+    border-radius: var(--wmc-r-sm);
+  }
+
+  .wmc-crash__stackTitle {
+    font-size: 0.781rem;
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-cinnabar-dark);
+    letter-spacing: 0.04em;
+  }
+
+  /* Caused by 那一行：用户最需要看到的根因，单独放大加粗 */
+  .wmc-crash__causedBy {
+    margin-top: 7px;
+    padding: 7px 9px;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.719rem;
+    line-height: 1.65;
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-cinnabar-dark);
+    background: color-mix(in srgb, var(--wmc-cinnabar) 8%, transparent);
+    border-radius: 3px;
+    word-break: break-all;
+  }
+
+  /* 完整栈：等宽 + 可滚动，不撑破弹窗 */
+  .wmc-crash__stackPre {
+    margin: 7px 0 0;
+    padding: 9px 10px;
+    max-height: 168px;
+    overflow: auto;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.688rem;
+    line-height: 1.6;
+    color: var(--wmc-ink-2);
+    background: var(--wmc-paper);
+    border: 1px solid var(--wmc-cinnabar-line);
+    border-radius: 3px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* 杀软拦截警告：朱砂底 + 醒目，放在崩溃框最上方 */
+  .wmc-crash__hint {
+    padding: 11px 13px;
+    margin-bottom: 4px;
+    background: var(--wmc-cinnabar-soft);
+    border: 1px solid var(--wmc-cinnabar-line);
+    border-left: 3px solid var(--wmc-cinnabar);
+    border-radius: var(--wmc-r-sm);
+  }
+
+  .wmc-crash__hintTitle {
+    font-size: 0.781rem;
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-cinnabar-dark);
+    letter-spacing: 0.04em;
+  }
+
+  .wmc-crash__hintBody {
+    margin-top: 5px;
+    font-size: 0.719rem;
+    line-height: 1.75;
+    color: var(--wmc-ink-2);
+  }
+
+  .wmc-crash__log {
+    max-height: 260px;
+    margin: 6px 0 0;
+    padding: 11px 13px;
+    overflow: auto;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.719rem;
+    line-height: 1.65;
+    color: #6E2A30;
+    background: var(--wmc-cinnabar-soft);
+    border: 1px solid var(--wmc-cinnabar-line);
+    border-radius: var(--wmc-r-sm);
+    white-space: pre-wrap;
+    word-break: break-all;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* 一键修复按钮：青玉描边 + 微光，与「卸载」的朱砂形成对比 */
+  .wmc-repairBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 76px;
+    justify-content: center;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--wmc-jade-deep);
+    background: var(--wmc-jade-soft);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+    transition: transform var(--wmc-dur-fast) var(--wmc-ease),
+                background-color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-repairBtn:hover { transform: translateY(-1px); background: var(--wmc-jade-soft); }
+  .wmc-repairBtn[disabled] { opacity: 0.6; cursor: progress; transform: none; }
+  .wmc-repairBtn.is-busy { animation: wmc-repair-pulse 1.2s ease-in-out infinite; }
+
+  @keyframes wmc-repair-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  /* 危险操作按钮（卸载）：朱砂描边 + 极淡底，悬浮加深 */
+  .wmc-dangerBtn {
+    color: var(--wmc-cinnabar-dark);
+    background: var(--wmc-cinnabar-soft);
+    border-color: var(--wmc-cinnabar-line);
+  }
+
+  .wmc-dangerBtn:hover {
+    color: var(--wmc-on-dark);
+    background: linear-gradient(170deg, var(--wmc-cinnabar), var(--wmc-cinnabar-dark));
+    border-color: var(--wmc-cinnabar-dark);
+  }
+
+  /* 卡片操作按钮里的文字（与 SVG 图标一起排） */
+  .wmc-btnText { letter-spacing: 0.04em; }
+
+  /* Java 下载进度（复用在小弹窗里） */
+  .wmc-inst__progress {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 13px;
+    background: var(--wmc-jade-soft);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: var(--wmc-r-sm);
+  }
+
+  .wmc-inst__progress.is-on { display: flex; }
+
+  .wmc-inst__progressText { font-size: 0.75rem; color: var(--wmc-ink-3); }
+
+  .wmc-inst__bar {
+    height: 6px;
+    overflow: hidden;
+    background: var(--wmc-line);
+    border-radius: 3px;
+  }
+
+  .wmc-inst__fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--wmc-jade), var(--wmc-jade-deep));
+    border-radius: 3px;
+    transition: width var(--wmc-dur) var(--wmc-ease);
+  }
+}
+/* =============================================================================
+   第 108 轮：运行中状态
+   ============================================================================= */
+
+@layer wmc.panels {
+  .wmc-instCard__state--running {
+    color: var(--wmc-jade-deep);
+    font-weight: 500;
+  }
+
+  /* 运行中时「停止」按钮用朱砂色，和「启动」区分开 */
+  .wmc-primaryBtn--running {
+    background: linear-gradient(150deg, var(--wmc-cinnabar), var(--wmc-cinnabar-dark)) !important;
+  }
+
+  .wmc-primaryBtn--running:hover:not(:disabled) {
+    background: linear-gradient(150deg, #D05A63, #B44A52) !important;
+  }
+}

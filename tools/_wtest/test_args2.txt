@@ -1,0 +1,5 @@
+D:\java21\bin\java.exe
+-cp
+E:\xian-mu\projects\wmc-ui\tools\_wtest
+WriteTest
+E:\xian-mu\projects\wmc-ui\.wmc-game\versions\1.21.1-fabric-0.20.1\.fabric\remappedJars\minecraft-1.21.1-0.20.1

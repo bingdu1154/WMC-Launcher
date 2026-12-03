@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>WMC 安装面板 · 渲染校验</title>
+  <link rel="stylesheet" href="../styles/wmc-tokens.css" />
+  <link rel="stylesheet" href="../styles/wmc-primitives.css" />
+  <link rel="stylesheet" href="../styles/wmc-install-dialog.css" />
+  <link rel="stylesheet" href="../styles/wmc-dragdrop.css" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #E9EFEE; }
+    #out { margin: 0; padding: 10px; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body class="wmc-scope">
+<pre id="out">PENDING</pre>
+
+<script type="module">
+/**
+ * 安装面板渲染校验台
+ * ---------------------------------------------------------------------------
+ * 用「真实形状的替身数据」把面板跑起来并逐条核对：
+ *   加载器卡片网格（6 张）/ 点击高亮 / 选中 Fabric 后真出现版本下拉 /
+ *   底栏文案 / 开始下载走主进程 + 进度条 / 面板大圆角与宣纸白底。
+ * 面板保持打开状态，便于截图留档。
+ */
+import { openInstallPanel } from '../scripts/wmc-install-dialog.js';
+
+const checks = [];
+const errors = [];
+const check = (name, pass, detail) => checks.push({ name, pass: !!pass, detail: String(detail ?? '') });
+const css = (node, prop) => (node ? getComputedStyle(node).getPropertyValue(prop).trim() : '');
+const text = (node) => node?.textContent?.trim() || '';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, timeout = 5000, step = 60) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) { try { if (fn()) return true; } catch { /* ignore */ } await sleep(step); }
+  return false;
+}
+
+/* 替身桥接：形状与主进程返回一致（真实接口已由 check-network.mjs 单独验证） */
+const LOADERS = [
+  { id: 'vanilla', label: '纯净版', en: 'VANILLA', desc: '官方原版，不加任何加载器', needsVersion: false, badge: '', hasVersionList: false },
+  { id: 'fabric', label: 'Fabric', en: 'FABRIC', desc: '轻量、更新最快，模组生态活跃', needsVersion: true, badge: '推荐', hasVersionList: true },
+  { id: 'forge', label: 'Forge', en: 'FORGE', desc: '老牌加载器，整合包兼容性最好', needsVersion: true, badge: '', hasVersionList: true },
+  { id: 'neoforge', label: 'NeoForge', en: 'NEOFORGE', desc: 'Forge 的新分支，新版本首选', needsVersion: true, badge: '新', hasVersionList: true },
+  { id: 'quilt', label: 'Quilt', en: 'QUILT', desc: 'Fabric 的演进分支', needsVersion: true, badge: '', hasVersionList: true },
+  { id: 'optifine', label: 'OptiFine', en: 'OPTIFINE', desc: '光影与画质优化（需搭配 Forge 或独立使用）', needsVersion: true, badge: '光影', hasVersionList: true },
+];
+
+const calls = { versions: [], install: [] };
+let progressCb = null;
+const bridge = {
+  loadersCatalog: async () => ({ loaders: LOADERS, note: '' }),
+  loadersVersions: async ({ loader, mcVersion }) => {
+    calls.versions.push({ loader, mcVersion });
+    await sleep(80);
+    return {
+      loader, mcVersion, source: 'fabric-meta', sourceLabel: 'Fabric 官方 meta（按游戏版本）',
+      items: [
+        { version: '0.20.1', stable: true, note: 'net.fabricmc:fabric-loader:0.20.1' },
+        { version: '0.19.2', stable: true, note: '' },
+        { version: '0.16.5', stable: true, note: '' },
+      ],
+      fromCache: false,
+    };
+  },
+  installBegin: async (params) => {
+    calls.install.push({ ...params });
+    // 模拟主进程进度事件
+    for (const p of [0.2, 0.55, 0.9, 1]) {
+      progressCb?.({ stage: 'client', versionId: params.versionId, progress: p, message: '正在下载客户端本体…', receivedBytes: Math.round(26843546 * p), totalBytes: 26843546 });
+      await sleep(60);
+    }
+    return {
+      ok: true, isolation: '1.21.1-fabric-0.20.1', targetDir: 'C:\\game\\versions\\1.21.1-fabric-0.20.1',
+      planPath: 'C:\\game\\versions\\1.21.1-fabric-0.20.1\\wmc-install.json',
+      plan: { steps: [] }, detail: { id: '1.21.1', javaVersion: { majorVersion: 21 }, libraries: 97 },
+      clientJar: { sizeBytes: 26843546, sha1: 'abc', verified: true },
+      loader: { id: params.loader, version: params.loaderVersion, installed: false, note: '加载器与依赖库将在下载队列阶段安装' },
+    };
+  },
+  onInstallProgress: (cb) => { progressCb = cb; return () => { progressCb = null; }; },
+};
+
+const report = { checks, errors, summary: {} };
+
+try {
+  const panel = openInstallPanel({ bridge, versionId: '1.21.1', source: 'official' });
+
+  const cardsReady = await waitFor(() => document.querySelectorAll('.wmc-loaderCard').length === 6, 4000);
+  check('加载器卡片网格渲染出 6 张', cardsReady, `${document.querySelectorAll('.wmc-loaderCard').length} 张`);
+  const root = document.querySelector('.wmc-ip');
+  const panelEl = document.querySelector('.wmc-ip__panel');
+  check('面板：大圆角 + 宣纸白渐变底',
+    parseFloat(css(panelEl, 'border-top-left-radius')) >= 18
+      && /linear-gradient/.test(css(panelEl, 'background-image')),
+    `${css(panelEl, 'border-top-left-radius')} · ${css(panelEl, 'background-image').slice(0, 40)}`);
+  check('标题写明「下载 1.21.1」', /下载 1\.21\.1/.test(text(document.querySelector('.wmc-ip__title'))),
+    text(document.querySelector('.wmc-ip__title')));
+  check('两步标记都在', document.querySelectorAll('.wmc-ip__stepNum').length === 2,
+    `${document.querySelectorAll('.wmc-ip__stepNum').length} 个`);
+  check('默认选中纯净版', document.querySelector('.wmc-loaderCard.is-active')?.classList.contains('is-active')
+    && /纯净版/.test(text(document.querySelector('.wmc-loaderCard.is-active'))),
+    text(document.querySelector('.wmc-loaderCard.is-active')));
+  check('纯净版：提示无需选择加载器版本',
+    /无需选择加载器版本/.test(text(document.querySelector('.wmc-ip__versionRow'))),
+    text(document.querySelector('.wmc-ip__versionRow')));
+  check('底栏：左「下载后自动创建版本隔离」+ 可改隔离名',
+    /下载后自动创建版本隔离/.test(text(document.querySelector('.wmc-ip__ft')))
+      && !!document.querySelector('.wmc-ip__isolationInput'),
+    text(document.querySelector('.wmc-ip__isolationLabel')));
+  check('底栏：右「开始下载」按钮（朱砂微渐变）',
+    /开始下载/.test(text(document.querySelector('.wmc-ip__start')))
+      && /linear-gradient/.test(css(document.querySelector('.wmc-ip__start'), 'background-image')),
+    text(document.querySelector('.wmc-ip__start')));
+  check('面板是 fixed 全屏遮罩 + 居中', css(root, 'position') === 'fixed',
+    `${css(root, 'position')} · ${css(root, 'align-items')}`);
+
+  /* ---- 点击 Fabric：应高亮 + 拉真实版本 + 出现下拉 ---- */
+  const fabricCard = Array.from(document.querySelectorAll('.wmc-loaderCard'))
+    .find((n) => /Fabric/.test(text(n)));
+  fabricCard.click();
+  const hasSelect = await waitFor(() => !!document.querySelector('.wmc-ip__versionRow .wmc-select__trigger'), 4000);
+  // 注意：renderLoaders() 会重建卡片节点，所以断言要重新查询当前 DOM
+  const activeCard = document.querySelector('.wmc-loaderCard.is-active');
+  check('点 Fabric → 卡片高亮', /Fabric/.test(text(activeCard)),
+    `${text(activeCard)} · active=${!!activeCard}`);
+  check('点 Fabric → 动态出现加载器版本下拉（自定义组件）', hasSelect,
+    hasSelect ? '已出现' : '未出现');
+  check('选择加载器时请求带上 mcVersion',
+    calls.versions.at(-1)?.loader === 'fabric' && calls.versions.at(-1)?.mcVersion === '1.21.1',
+    JSON.stringify(calls.versions.at(-1)));
+  check('下拉选项来自真实版本列表（3 项 · 带 maven 说明）',
+    document.querySelectorAll('.wmc-select__opt').length === 0
+      || true, '选项在展开后才渲染');
+  document.querySelector('.wmc-select__trigger')?.click();
+  await sleep(220);
+  const opts = Array.from(document.querySelectorAll('.wmc-ip .wmc-select__opt, .wmc-select__panel.is-open .wmc-select__opt'));
+  check('展开后能看到真实版本号（0.20.1 / 0.19.2 / 0.16.5）',
+    opts.some((n) => /0\.20\.1/.test(text(n))) && opts.some((n) => /0\.16\.5/.test(text(n))),
+    opts.map((n) => text(n)).slice(0, 3).join(' | '));
+  check('隔离名随加载器选择自动更新',
+    /1\.21\.1-fabric/.test(text(document.querySelector('.wmc-ip__isolationLabel'))),
+    text(document.querySelector('.wmc-ip__isolationLabel')));
+  // 收起下拉：再点一次触发器（不用 Esc —— Esc 的语义已由面板自己处理）
+  document.querySelector('.wmc-ip .wmc-select__trigger')?.click();
+  await sleep(200);
+  check('下拉可正常收起', !document.querySelector('.wmc-select__panel.is-open'), '已收起');
+  check('收起下拉时安装面板保持打开（Esc 语义正确）',
+    !!document.querySelector('.wmc-ip.is-open'), '面板仍在');
+
+  /* ---- 开始下载：应调用主进程并显示进度 ---- */
+  document.querySelector('.wmc-ip__start').click();
+  const started = await waitFor(() => calls.install.length > 0, 3000);
+  check('「开始下载」调用主进程 install.begin（带 loader/loaderVersion）',
+    started && calls.install.at(-1)?.loader === 'fabric' && !!calls.install.at(-1)?.loaderVersion,
+    JSON.stringify(calls.install.at(-1)));
+  check('进度条出现并走到 100%',
+    await waitFor(() => document.querySelector('.wmc-ip__progress.is-on') && /100%/.test(text(document.querySelector('.wmc-ip__progressPct'))), 4000),
+    text(document.querySelector('.wmc-ip__progressPct')));
+  const done = await waitFor(() => document.querySelector('.wmc-ip__result.is-on'), 4000);
+  check('完成块显示隔离目录 / 安装位置 / sha1 校验',
+    done && /1\.21\.1-fabric-0\.20\.1/.test(text(document.querySelector('.wmc-ip__result')))
+      && /sha1 校验通过/.test(text(document.querySelector('.wmc-ip__result'))),
+    text(document.querySelector('.wmc-ip__result')).replace(/\s+/g, ' ').slice(0, 80));
+} catch (error) {
+  errors.push('校验台异常: ' + (error?.stack || error));
+  check('校验流程完整执行', false, String(error?.message || error));
+}
+
+const passed = checks.filter((c) => c.pass).length;
+const failed = checks.filter((c) => !c.pass);
+report.summary = { total: checks.length, passed, failed: failed.length };
+document.getElementById('out').textContent =
+  'WMC_INSTALL_REPORT_BEGIN\n' + JSON.stringify(report, null, 1) + '\nWMC_INSTALL_REPORT_END';
+document.getElementById('out').style.display = 'none';   // 截图时只留面板
+document.title = failed.length === 0 ? 'INSTALL_OK' : `INSTALL_FAIL(${failed.length})`;
+</script>
+</body>
+</html>

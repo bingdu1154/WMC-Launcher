@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>WMC 实例管理页 · 渲染校验</title>
+  <link rel="stylesheet" href="../styles/wmc-tokens.css" />
+  <link rel="stylesheet" href="../styles/wmc-primitives.css" />
+  <link rel="stylesheet" href="../styles/wmc-shell.css" />
+  <link rel="stylesheet" href="../styles/wmc-home.css" />
+  <link rel="stylesheet" href="../styles/wmc-install-dialog.css" />
+  <link rel="stylesheet" href="../styles/wmc-instance.css" />
+  <style>
+    html, body { margin: 0; padding: 0; }
+    #out { margin: 0; padding: 10px; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; }
+    #stage { padding: 16px; }
+  </style>
+</head>
+<body class="wmc-scope">
+<div id="stage"></div>
+<pre id="out">PENDING</pre>
+
+<script type="module">
+/**
+ * 实例管理页渲染校验（专治「SVG 被当文本渲染」导致的排版崩坏）
+ * 数据用真实形状的替身（含 loader 为字符串 / 为对象两种历史数据）。
+ */
+import { mountInstances } from '../scripts/wmc-instances.js';
+
+const checks = [];
+const errors = [];
+const check = (name, pass, detail) => checks.push({ name, pass: !!pass, detail: String(detail ?? '') });
+const css = (node, prop) => (node ? getComputedStyle(node).getPropertyValue(prop).trim() : '');
+const text = (node) => node?.textContent?.trim() || '';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const report = { checks, errors, summary: {} };
+
+const bridge = {
+  instancesList: async () => ({
+    versionsDir: 'C:\\game\\versions', total: 2, configVersion: '1.21.1-fabric-0.16.5', configVersionInstalled: true,
+    items: [
+      { id: '1.21.1-fabric-0.16.5', dir: 'C:\\game\\versions\\1.21.1-fabric-0.16.5', displayName: '1.21.1 · Fabric 0.16.5',
+        mcVersion: '1.21.1', loader: 'fabric', loaderVersion: '0.16.5', libraries: 105, sizeBytes: 31457280,
+        complete: true, hasVersionJson: true, installedAt: '2026-11-01T06:30:00.000Z', isCurrent: true },
+      // 历史坏数据：loader 曾是对象（现在的读取端必须能兼容）
+      { id: '26.3', dir: 'C:\\game\\versions\\26.3', displayName: '26.3', mcVersion: '26.3',
+        loader: 'forge', loaderVersion: '', libraries: 114, sizeBytes: 4096, complete: false, hasVersionJson: true, isCurrent: false },
+    ],
+  }),
+  instancesReveal: async () => ({ ok: true }),
+  instancesRemove: async () => ({ ok: true }),
+  instancesRename: async () => ({ ok: true }),
+  launchGame: async () => ({ started: false, reason: '（校验台）不启动', missing: ['依赖库'] }),
+};
+
+try {
+  const host = document.createElement('section');
+  host.className = 'wmc-panel';
+  host.innerHTML = `
+    <header class="wmc-panel__hd">
+      <span class="wmc-panel__title">版本实例</span>
+      <span class="wmc-dl__count" data-wmc-inst-count></span>
+      <button class="wmc-ghostBtn wmc-ghostBtn--sm" type="button" data-wmc-inst-open-dir>打开 versions 目录</button>
+      <button class="wmc-ghostBtn wmc-ghostBtn--sm" type="button" data-wmc-inst-refresh>重新扫描</button>
+    </header>
+    <div class="wmc-panel__bd"><div class="wmc-instList" data-wmc-inst-list></div></div>`;
+  document.getElementById('stage').append(host);
+
+  mountInstances(host, { bridge, shell: { navigate() {} } });
+  await sleep(400);
+
+  const cards = document.querySelectorAll('.wmc-instCard');
+  check('渲染出 2 张实例卡', cards.length === 2, `${cards.length} 张`);
+  check('计数文案正确', /共 2 个版本实例/.test(text(document.querySelector('[data-wmc-inst-count]'))),
+    text(document.querySelector('[data-wmc-inst-count]')));
+
+  const acts = document.querySelector('.wmc-instCard__acts');
+  const actsText = acts?.textContent || '';
+  check('按钮文字里没有 SVG 源码（排版崩坏根因）',
+    !/<svg|<path|viewBox/i.test(actsText),
+    `textContent=${actsText.replace(/\s+/g, ' ').slice(0, 40)}`);
+  /* ★ 第 106 轮：加了「设置」按钮后 SVG 数量变成 4。
+     这里不再写死数量，改为「至少 3 个按钮带 SVG」+「数量与带图标按钮数一致」，
+     以后再加按钮也不会误报。 */
+  check('按钮里是真的 SVG 元素（不是文本）', (() => {
+    const svgs = acts?.querySelectorAll('svg').length || 0;
+    const paths = acts?.querySelectorAll('svg path').length || 0;
+    const btns = acts?.querySelectorAll('button').length || 0;
+    return svgs >= 3 && paths >= 3 && svgs <= btns;
+  })(), `${acts?.querySelectorAll('svg').length} 个 svg / ${acts?.querySelectorAll('svg path').length} 个 path`);
+  check('操作区宽度正常（没有被挤成竖条）',
+    (acts?.getBoundingClientRect().width || 0) > 240,
+    `${Math.round(acts?.getBoundingClientRect().width || 0)}px`);
+  check('卡片名字没有被挤成竖排（宽度 > 120px 且高度合理）', (() => {
+    const name = document.querySelector('.wmc-instCard__name');
+    const rect = name?.getBoundingClientRect();
+    return rect && rect.width > 120 && rect.height < 60;
+  })(), (() => { const r = document.querySelector('.wmc-instCard__name')?.getBoundingClientRect(); return r ? `${Math.round(r.width)}x${Math.round(r.height)}` : '无'; })());
+
+  const buttons = Array.from(acts?.querySelectorAll('button') || []);
+  /* ★ 第 106 轮：按钮数量不再写死（加了「设置」按钮），
+     只要求「至少有启动/卸载两个按钮」且每个都有足够点击面积。 */
+  check('每个按钮都有可点面积（宽度 >= 56px）',
+    buttons.length >= 4 && buttons.every((b) => b.getBoundingClientRect().width >= 56),
+    buttons.map((b) => `${text(b)}=${Math.round(b.getBoundingClientRect().width)}px`).join(' '));
+  check('有红色的卸载按钮', buttons.some((b) => /卸载/.test(text(b)) && b.classList.contains('wmc-dangerBtn')),
+    buttons.map((b) => text(b)).join(' / '));
+  check('loader 兼容旧数据不显示 [object Object]',
+    !/\[object Object\]/.test(text(document.getElementById('stage'))),
+    text(document.querySelector('.wmc-instCard__meta')).slice(0, 70));
+  /* ★ 第 109 轮（用户要求）：去掉「当前版本」徽标 ——
+     它在窄卡片里会折成「当前版」/「本」两行，很难看；
+     首页已经明确显示当前版本，实例列表不需要重复标。 */
+  check('不再显示「当前版本」徽标（已按要求移除）',
+    !document.querySelector('.wmc-instCard__current'),
+    document.querySelector('.wmc-instCard__current') ? '徽标仍存在' : '已移除');
+  check('不完整的实例有警示态', !!document.querySelector('.wmc-instCard__state--warn'),
+    text(document.querySelector('.wmc-instCard__state--warn')));
+} catch (error) {
+  errors.push('校验台异常: ' + (error?.stack || error));
+  check('校验流程完整执行', false, String(error?.message || error));
+}
+
+const failed = checks.filter((c) => !c.pass);
+report.summary = { total: checks.length, passed: checks.length - failed.length, failed: failed.length };
+document.getElementById('out').textContent = 'WMC_RENDER_REPORT_BEGIN\n' + JSON.stringify(report, null, 1) + '\nWMC_RENDER_REPORT_END';
+document.getElementById('out').style.display = 'none';
+document.title = failed.length === 0 ? 'INSTANCES_OK' : `INSTANCES_FAIL(${failed.length})`;
+</script>
+</body>
+</html>

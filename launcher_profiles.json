@@ -1,0 +1,17 @@
+{
+  "profiles": {
+    "WMC": {
+      "name": "WMC",
+      "type": "custom",
+      "created": "2026-11-07T12:14:24.917Z",
+      "lastUsed": "2026-11-07T12:14:24.917Z",
+      "icon": "Grass",
+      "lastVersionId": "1.21.1"
+    }
+  },
+  "settings": {
+    "enableSnapshots": false,
+    "keepLauncherOpen": false
+  },
+  "version": 3
+}

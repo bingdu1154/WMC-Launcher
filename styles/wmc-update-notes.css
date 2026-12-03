@@ -1,0 +1,277 @@
+/* =============================================================================
+   WMC 启动器 · 更新日志弹窗（第 145 轮）
+   -----------------------------------------------------------------------------
+   和版本安装面板同一套视觉：宣纸白卡片 + 青玉主按钮 + 极淡描边。
+   注意：不使用「靠动画结束才可见」的写法（opacity:0 → 动画改 1），
+   那种写法在动画被节流时会留下一个看不见的弹窗。
+   ============================================================================= */
+
+@layer wmc.panels {
+
+  .wmc-updlogs__wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 10100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .wmc-updlogs__wrap--closing {
+    opacity: 0;
+    transition: opacity 180ms var(--wmc-ease);
+  }
+
+  .wmc-updlogs__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(22, 30, 28, 0.52);
+  }
+
+  .wmc-updlogs {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(100vw - 40px));
+    max-height: min(84vh, 720px);
+    background: var(--wmc-paper, #FCFBF8);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(20, 30, 28, 0.28);
+    overflow: hidden;
+    /* 只动 transform：被卡住最差是偏 8px，不会整块消失 */
+    animation: wmc-updlogs-in 200ms var(--wmc-ease);
+  }
+
+  .wmc-updlogs--closing {
+    transform: translateY(6px) scale(0.99);
+    transition: transform 180ms var(--wmc-ease);
+  }
+
+  @keyframes wmc-updlogs-in {
+    from { transform: translateY(8px) scale(0.99); }
+    to { transform: translateY(0) scale(1); }
+  }
+
+  /* ------------------------------------------------------------------ 头部 */
+  .wmc-updlogs__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 18px 13px;
+    border-bottom: 1px solid var(--wmc-hairline);
+  }
+
+  .wmc-updlogs__title {
+    font-family: var(--wmc-font-serif);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--wmc-ink);
+  }
+
+  .wmc-updlogs__ver {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 5px;
+    font-family: var(--wmc-font-en);
+    font-size: 12.5px;
+    color: var(--wmc-ink-3);
+  }
+
+  .wmc-updlogs__from { color: var(--wmc-ink-4); text-decoration: line-through; }
+  .wmc-updlogs__arrow { color: var(--wmc-ink-4); }
+  .wmc-updlogs__to {
+    color: var(--wmc-jade-deep);
+    font-weight: 600;
+  }
+
+  .wmc-updlogs__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    color: var(--wmc-ink-3);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 140ms var(--wmc-ease);
+  }
+
+  .wmc-updlogs__close:hover {
+    color: var(--wmc-ink);
+    background: rgba(0, 0, 0, 0.05);
+    border-color: var(--wmc-hairline);
+  }
+
+  /* ------------------------------------------------------------------ 主体 */
+  .wmc-updlogs__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 18px 6px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .wmc-updlogs__label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--wmc-ink-2);
+    letter-spacing: 0.3px;
+  }
+
+  /* 更新日志容器：可滚动，限高，避免超长日志把弹窗撑破 */
+  .wmc-updlogs__notes {
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 12px 14px;
+    background: var(--wmc-paper-2, #F4F1EB);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: 9px;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--wmc-ink-2);
+    word-break: break-word;
+  }
+
+  .wmc-updlogs__notes > *:first-child { margin-top: 0; }
+  .wmc-updlogs__notes > *:last-child { margin-bottom: 0; }
+
+  .wmc-updlogs__h {
+    margin: 10px 0 4px;
+    font-weight: 600;
+    color: var(--wmc-ink);
+    line-height: 1.4;
+  }
+
+  .wmc-updlogs__h--1 { font-size: 14px; }
+  .wmc-updlogs__h--2 { font-size: 13px; }
+  .wmc-updlogs__h--3 { font-size: 12.5px; color: var(--wmc-ink-2); }
+
+  .wmc-updlogs__p { margin: 4px 0; }
+
+  .wmc-updlogs__ul {
+    margin: 4px 0;
+    padding-left: 18px;
+    list-style: none;
+  }
+
+  .wmc-updlogs__li {
+    position: relative;
+    margin: 3px 0;
+    padding-left: 2px;
+  }
+
+  .wmc-updlogs__li::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 8px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--wmc-jade, #3D6B4F);
+    opacity: 0.7;
+  }
+
+  .wmc-updlogs__code {
+    padding: 1px 5px;
+    font-family: var(--wmc-font-en);
+    font-size: 11.5px;
+    color: var(--wmc-ink-2);
+    background: rgba(61, 107, 79, 0.10);
+    border-radius: 4px;
+  }
+
+  .wmc-updlogs__pre {
+    margin: 6px 0;
+    padding: 10px;
+    max-height: 180px;
+    overflow: auto;
+    font-family: var(--wmc-font-en);
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--wmc-ink-2);
+    background: rgba(35, 32, 28, 0.05);
+    border-radius: 7px;
+    white-space: pre-wrap;
+  }
+
+  .wmc-updlogs__empty { color: var(--wmc-ink-4); }
+
+  .wmc-updlogs__hint {
+    margin-top: 2px;
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--wmc-ink-3);
+  }
+
+  /* ------------------------------------------------------------------ 底栏 */
+  .wmc-updlogs__foot {
+    padding: 12px 18px 16px;
+    border-top: 1px solid var(--wmc-hairline);
+  }
+
+  .wmc-updlogs__actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .wmc-updlogs__btn {
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 12.5px;
+    color: var(--wmc-ink);
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 140ms var(--wmc-ease);
+    white-space: nowrap;
+  }
+
+  .wmc-updlogs__btn:hover:not(:disabled) {
+    border-color: rgba(122, 178, 164, 0.55);
+    background: #fff;
+  }
+
+  .wmc-updlogs__btn:disabled { opacity: 0.55; cursor: default; }
+
+  .wmc-updlogs__btn--primary {
+    color: #fff;
+    background: var(--wmc-jade, #3D6B4F);
+    border-color: transparent;
+  }
+
+  .wmc-updlogs__btn--primary:hover:not(:disabled) {
+    background: var(--wmc-jade-deep, #2F5741);
+    border-color: transparent;
+  }
+
+  .wmc-updlogs__btn--ghost {
+    color: var(--wmc-ink-3);
+    background: transparent;
+  }
+
+  /* ------------------------------------------------------------------ 深色 */
+  .wmc-scope.is-dark .wmc-updlogs { background: #263036; }
+  .wmc-scope.is-dark .wmc-updlogs__notes { background: rgba(255, 255, 255, 0.05); }
+  .wmc-scope.is-dark .wmc-updlogs__btn { background: rgba(255, 255, 255, 0.06); color: var(--wmc-ink); }
+  .wmc-scope.is-dark .wmc-updlogs__btn--primary { background: var(--wmc-jade); color: #fff; }
+
+  /* ------------------------------------------------------------------ 窄屏 */
+  @media (max-width: 640px) {
+    .wmc-updlogs__wrap { padding: 12px; }
+    .wmc-updlogs { width: calc(100vw - 24px); max-height: 88vh; }
+    .wmc-updlogs__actions { justify-content: stretch; }
+    .wmc-updlogs__btn { flex: 1 1 auto; }
+  }
+}

@@ -1,0 +1,40 @@
+# =============================================================================
+# WMC · 对外发布时要抹掉的本机信息
+# 开源前检查：本文件列出的东西一律不进仓库
+# =============================================================================
+
+# ---- 依赖与构建产物 ----
+node_modules/
+out/
+dist/
+dist-update/
+
+# ---- 本机运行数据（绝对不能进仓库）----
+.wmc-profile/
+.wmc-game/
+.verify/
+*.log
+
+# ---- 运行时下载的游戏文件（不是源码，几百 MB）----
+# 启动器第一次运行会自动下载，没必要进仓库
+libraries/
+versions/
+cache/
+runtime/
+terracotta/
+assets/objects/
+assets/indexes/
+assets/log_configs/
+
+# ---- 密钥 / 本机专属配置（构建时注入）----
+# 微软登录的 client id 等敏感值放这里，不进仓库
+*.local.js
+wmc-secrets.local.js
+.env
+.env.*
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

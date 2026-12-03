@@ -1,0 +1,307 @@
+/* =============================================================================
+   WMC 启动器 · 账户中心页
+   -----------------------------------------------------------------------------
+   账户中心本身是个弹窗（wmc-account.css）；这一页只负责把「当前账号」摊开，
+   再给一个入口去打开那个弹窗。所以样式只做两块卡片：账号卡 + 离线槽位。
+   ============================================================================= */
+
+@layer wmc.panels {
+
+  /* ★ 第 123 轮（用户反馈「下面太空、槽位这么放难看」）：
+     改成左右两栏 —— 左「账号信息」，右「离线槽位」竖排。
+     两栏等高，右边 4 个槽位正好把纵向空间填满，下面不再空一大片。 */
+  .wmc-acp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    width: 100%;
+    max-width: 1180px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 980px) {
+    .wmc-acp { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .wmc-acp__card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--wmc-mat-panel);
+    background-image: var(--wmc-mat-grain);
+    border: var(--wmc-hairline-w) solid var(--wmc-line);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  /* ---------------------------------------------------------------- 账号卡 */
+  .wmc-acp__hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 18px 16px;
+    border-bottom: 1px solid var(--wmc-hairline);
+  }
+
+  .wmc-acp__avatar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    font-size: 1.375rem;
+    font-weight: var(--wmc-fw-black);
+    color: var(--wmc-ink-2);
+    background: var(--wmc-paper-2);
+    border: 1px solid var(--wmc-line);
+    border-radius: var(--wmc-r-sm);
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    image-rendering: pixelated;
+  }
+
+  /* 有皮肤时：图铺满、文字隐藏（裁切尺寸由 applySkinHead 按像素算） */
+  .wmc-acp__avatar.has-skin {
+    color: transparent;
+    text-indent: -9999px;
+    background-repeat: no-repeat;
+  }
+
+  .wmc-acp__heroBody {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wmc-acp__name {
+    font-size: var(--wmc-fs-xl);
+    font-weight: var(--wmc-fw-bold);
+    line-height: 1.2;
+    color: var(--wmc-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-acp__state {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+  }
+
+  .wmc-acp__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--wmc-ink-4);
+    flex: 0 0 auto;
+  }
+
+  .wmc-acp__dot.is-online { background: var(--wmc-jade-green); }
+
+  .wmc-acp__type {
+    font-size: var(--wmc-fs-sm);
+    color: var(--wmc-ink-3);
+  }
+
+  /* ---------------------------------------------------------------- 信息行 */
+  /* 信息行：宽屏排两列，省纵向空间 */
+  /* ★ 第 121 轮排版修正：
+     原来 auto-fit 三列，UUID 那种长串被挤成「df1d5821-ea06…」根本读不全，
+     而且四行信息分成 3+1，右边空一大块。现在固定两列、标签压在值上面，
+     UUID 独占一整行（.wmc-acp__row--wide）。 */
+  .wmc-acp__rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--wmc-hairline);
+  }
+
+  .wmc-acp__row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 18px;
+    border-top: 1px solid var(--wmc-hairline);
+    min-width: 0;
+  }
+
+  /* 两列时，第一行两格不要顶线 */
+  .wmc-acp__row:nth-child(-n+2) { border-top: 0; }
+
+  /* 长值（UUID）占满整行 */
+  .wmc-acp__row--wide {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--wmc-hairline);
+  }
+
+  .wmc-acp__row--wide + .wmc-acp__row { border-top: 1px solid var(--wmc-hairline); }
+
+  .wmc-acp__rowKey {
+    font-size: var(--wmc-fs-sm);
+    color: var(--wmc-ink-3);
+  }
+
+  .wmc-acp__rowVal {
+    font-size: var(--wmc-fs-sm);
+    color: var(--wmc-ink);
+    /* 值不截断：信息页最重要的是「能读全」 */
+    word-break: break-all;
+    line-height: 1.5;
+  }
+
+  .wmc-acp__rowVal--mono {
+    font-family: var(--wmc-font-mono);
+    font-size: var(--wmc-fs-xs);
+    color: var(--wmc-ink-2);
+    letter-spacing: 0.01em;
+  }
+
+  .wmc-acp__rowKey {
+    font-size: var(--wmc-fs-xs);
+    color: var(--wmc-ink-4);
+    letter-spacing: 0.02em;
+  }
+
+  /* ---------------------------------------------------------------- 离线槽位卡 */
+  .wmc-acp__cardHd {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 16px;
+    background: var(--wmc-paper-2);
+    border-bottom: 1px solid var(--wmc-line);
+  }
+
+  .wmc-acp__cardTitle {
+    font-size: var(--wmc-fs-md);
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-ink);
+  }
+
+  .wmc-acp__cardHint {
+    font-size: var(--wmc-fs-xs);
+    color: var(--wmc-ink-4);
+  }
+
+  .wmc-acp__cardHd .wmc-btn {
+    margin-left: auto;
+  }
+
+  /* 4 个离线槽位一律排成 4 列等宽（窄屏降 2 列），不留半格灰底 */
+  /* 离线槽位：竖排一行一个（原来 4 列横排挤成一条，字都缩着） */
+  .wmc-acp__slots {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 1px;
+    background: var(--wmc-hairline);
+  }
+
+  .wmc-acp__slot {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    gap: 10px;
+    min-height: 52px;
+    padding: 10px 16px;
+    background: var(--wmc-mat-panel);
+    cursor: pointer;
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-acp__slot:hover { background: var(--wmc-paper-hover); }
+
+  .wmc-acp__slot.is-current { background: var(--wmc-jade-soft); }
+
+  .wmc-acp__slotIndex {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.625rem;
+    color: var(--wmc-ink-4);
+    background: var(--wmc-paper-2);
+    border-radius: var(--wmc-r-xs);
+  }
+
+  /* 槽位主区：名字 + 一句说明，右端一个箭头 / 加号 */
+  .wmc-acp__slotMain {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .wmc-acp__slotHint {
+    font-size: 0.688rem;
+    color: var(--wmc-ink-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-acp__slotArrow {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    font-size: 0.875rem;
+    color: var(--wmc-ink-4);
+    background: var(--wmc-paper-2);
+    border-radius: var(--wmc-r-xs);
+    transition: color var(--wmc-dur-fast) var(--wmc-ease),
+                background-color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-acp__slot:hover .wmc-acp__slotArrow {
+    color: var(--wmc-jade-deep);
+    background: var(--wmc-jade-soft);
+  }
+
+  .wmc-acp__slotName {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: var(--wmc-fs-sm);
+    color: var(--wmc-ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-acp__slot.is-used .wmc-acp__slotName {
+    color: var(--wmc-ink);
+    font-weight: var(--wmc-fw-medium);
+  }
+
+  .wmc-acp__slotTag {
+    flex: 0 0 auto;
+    padding: 0 5px;
+    font-size: 0.563rem;
+    letter-spacing: 0.04em;
+    color: var(--wmc-jade-deep);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: 2px;
+  }
+
+  .wmc-acp__empty {
+    grid-column: 1 / -1;
+    padding: 20px 16px;
+    font-size: var(--wmc-fs-xs);
+    line-height: 1.7;
+    color: var(--wmc-ink-3);
+    background: var(--wmc-mat-panel);
+  }
+
+  @media (max-width: 720px) {
+    .wmc-acp__hero { flex-wrap: wrap; }
+    .wmc-acp__row { grid-template-columns: 1fr; gap: 2px; }
+  }
+}

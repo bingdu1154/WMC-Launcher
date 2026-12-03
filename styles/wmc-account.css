@@ -1,0 +1,656 @@
+/* =============================================================================
+   WMC 启动器 · 账户中心（微软正版登录 / 离线 / 皮肤预览）
+   -----------------------------------------------------------------------------
+   结构与版本安装面板一致：固定遮罩 + 宣纸白大圆角面板 + 青玉描边。
+   设备码用等宽字体 + 字距拉开，方便用户照着输。
+   ============================================================================= */
+
+@layer wmc.panels {
+
+  .wmc-ac {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--wmc-scrim);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-ac.is-open { opacity: 1; }
+
+  .wmc-ac__panel {
+    position: relative;
+    width: min(520px, 92vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 24px 26px 20px;
+    background: linear-gradient(160deg, var(--wmc-paper) 0%, var(--wmc-paper-2) 60%, var(--wmc-paper-2) 100%);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: 20px;
+    box-shadow: var(--wmc-sh-float), 0 2px 0 rgba(255, 255, 255, 0.6) inset;
+    /* 从左往右滑入；退场同一条过渡，所以收回去也一样慢 */
+    transform: translateX(var(--wmc-slide-from));
+    transition: transform var(--wmc-slide-dur) var(--wmc-slide-ease);
+  }
+
+  .wmc-ac.is-open .wmc-ac__panel { transform: none; }
+
+  .wmc-ac__panel::-webkit-scrollbar { width: 6px; }
+  .wmc-ac__panel::-webkit-scrollbar-track { background: transparent; }
+  .wmc-ac__panel::-webkit-scrollbar-thumb {
+    background: var(--wmc-jade-line);
+    border-radius: 3px;
+  }
+
+  /* ================================================================ 头部 */
+  .wmc-ac__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .wmc-ac__title {
+    font-family: var(--wmc-font-serif);
+    font-size: 1.188rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--wmc-ink);
+  }
+
+  .wmc-ac__subtitle {
+    margin-top: 4px;
+    font-size: 0.75rem;
+    color: var(--wmc-ink-4);
+    letter-spacing: 0.02em;
+  }
+
+  .wmc-ac__close {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    font-size: 1.125rem;
+    line-height: 1;
+    color: var(--wmc-ink-4);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--wmc-r-md);
+    cursor: pointer;
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease), border-color var(--wmc-dur-fast) var(--wmc-ease), color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-ac__close:hover {
+    color: var(--wmc-ink);
+    background: var(--wmc-jade-line);
+    border-color: var(--wmc-hairline);
+  }
+
+  /* ================================================================ 当前账号卡 */
+  .wmc-ac__current {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-lg);
+    margin-bottom: 14px;
+  }
+
+  .wmc-ac__avatar {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    font-family: var(--wmc-font-serif);
+    font-size: 1.188rem;
+    font-weight: 600;
+    color: var(--wmc-jade-deep);
+    background: linear-gradient(150deg, var(--wmc-paper-2), var(--wmc-paper-3));
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: var(--wmc-r-lg);
+    /* 皮肤贴图按 1/8 头部区域裁切放大，效果和主流启动器一致 */
+    /* 尺寸由 applySkinHead 计算 */
+    
+    image-rendering: pixelated;
+  }
+
+  .wmc-ac__avatar.has-skin {
+    /* 尺寸由 applySkinHead 计算 */
+    
+  }
+
+  .wmc-ac__currentInfo { min-width: 0; flex: 1; }
+
+  .wmc-ac__name {
+    font-family: var(--wmc-font-serif);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--wmc-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-ac__uuid {
+    margin-top: 3px;
+    font-family: var(--wmc-font-mono, ui-monospace, monospace);
+    font-size: 0.688rem;
+    color: var(--wmc-ink-4);
+    letter-spacing: 0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-ac__status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: var(--wmc-ink-3);
+  }
+
+  .wmc-ac__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--wmc-ink-3);
+    flex: none;
+  }
+
+  .wmc-ac__dot--online {
+    background: var(--wmc-jade-deep);
+    box-shadow: 0 0 0 3px rgba(63, 122, 85, 0.16);
+  }
+
+  /* ================================================================ 设备码区 */
+  .wmc-ac__codeBox {
+    display: none;
+    padding: 16px;
+    margin-bottom: 14px;
+    text-align: center;
+    background: var(--wmc-paper-2);
+    border: 1px dashed var(--wmc-jade-line);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  .wmc-ac__codeBox.is-open { display: block; }
+
+  .wmc-ac__codeLabel {
+    font-size: 0.75rem;
+    color: var(--wmc-ink-3);
+    margin-bottom: 10px;
+  }
+
+  .wmc-ac__code {
+    font-family: var(--wmc-font-mono, ui-monospace, monospace);
+    font-size: 1.875rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: var(--wmc-jade-deep);
+    user-select: all;
+    margin-bottom: 8px;
+  }
+
+  .wmc-ac__uri {
+    font-family: var(--wmc-font-mono, ui-monospace, monospace);
+    font-size: 0.75rem;
+    color: var(--wmc-ink-2);
+    margin-bottom: 6px;
+    word-break: break-all;
+  }
+
+  .wmc-ac__link {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: var(--wmc-jade);
+    text-decoration: none;
+    border-bottom: 1px solid var(--wmc-jade-line);
+    padding-bottom: 1px;
+  }
+
+  .wmc-ac__link:hover { color: var(--wmc-jade-deep); }
+
+  .wmc-ac__countdown {
+    margin-top: 10px;
+    font-family: var(--wmc-font-mono, ui-monospace, monospace);
+    font-size: 0.75rem;
+    color: var(--wmc-ink-4);
+  }
+
+  /* ================================================================ 错误 */
+  .wmc-ac__error {
+    display: none;
+    padding: 11px 13px;
+    margin-bottom: 14px;
+    background: var(--wmc-cinnabar-soft);
+    border: 1px solid var(--wmc-cinnabar-soft);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  .wmc-ac__error.is-open { display: block; }
+
+  .wmc-ac__errorTitle {
+    font-size: 0.813rem;
+    font-weight: 600;
+    color: var(--wmc-cinnabar);
+    margin-bottom: 4px;
+    line-height: 1.5;
+  }
+
+  .wmc-ac__errorHint {
+    font-size: 0.75rem;
+    color: var(--wmc-ink-3);
+    line-height: 1.6;
+  }
+
+  .wmc-ac__errorHint:empty { display: none; }
+
+  /* ================================================================ 按钮 */
+  .wmc-ac__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .wmc-ac__btn {
+    padding: 9px 16px;
+    font-family: var(--wmc-font-en);
+    font-size: 0.813rem;
+    font-weight: 500;
+    color: var(--wmc-ink-2);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-md);
+    cursor: pointer;
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease), border-color var(--wmc-dur-fast) var(--wmc-ease), color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-ac__btn:hover:not(:disabled) {
+    border-color: var(--wmc-jade-line);
+    background: var(--wmc-paper-2);
+  }
+
+  .wmc-ac__btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .wmc-ac__btn--primary {
+    color: var(--wmc-paper);
+    background: linear-gradient(150deg, var(--wmc-jade), var(--wmc-jade-deep));
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(63, 122, 85, 0.22);
+  }
+
+  .wmc-ac__btn--primary:hover:not(:disabled) {
+    background: linear-gradient(150deg, var(--wmc-jade), var(--wmc-jade-deep));
+    border-color: transparent;
+  }
+
+  .wmc-ac__btn--ghost {
+    color: var(--wmc-ink-3);
+    background: transparent;
+  }
+
+  .wmc-ac__btn[hidden] { display: none; }
+
+  /* ================================================================ 账号列表 */
+  .wmc-ac__sectionTitle {
+    font-size: 0.688rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--wmc-ink-4);
+    margin-bottom: 8px;
+  }
+
+  .wmc-ac__list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .wmc-ac__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    text-align: left;
+    font-family: var(--wmc-font-en);
+    font-size: 0.813rem;
+    color: var(--wmc-ink-2);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-md);
+    cursor: pointer;
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease), border-color var(--wmc-dur-fast) var(--wmc-ease), color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-ac__row:hover { border-color: var(--wmc-jade-line); }
+
+  .wmc-ac__row.is-current {
+    border-color: var(--wmc-jade-line);
+    background: var(--wmc-paper-2);
+  }
+
+  .wmc-ac__rowName { flex: 1; font-weight: 500; }
+
+  .wmc-ac__rowMeta {
+    font-size: 0.688rem;
+    color: var(--wmc-ink-4);
+  }
+
+  .wmc-ac__rowFlag {
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: var(--wmc-jade);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  .wmc-ac__empty {
+    padding: 14px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--wmc-ink-4);
+    background: var(--wmc-paper-2);
+    border: 1px dashed var(--wmc-hairline);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  /* ================================================================ 提示 */
+  .wmc-ac__tip {
+    padding-top: 12px;
+    border-top: 1px solid var(--wmc-hairline);
+    font-size: 0.688rem;
+    line-height: 1.9;
+    color: var(--wmc-ink-4);
+  }
+}
+
+/* =============================================================================
+   追加：4 个离线槽位 / 皮肤来源标记 / 披风预览 / 浮动菜单
+   ============================================================================= */
+
+@layer wmc.panels {
+
+  /* 头像固定按皮肤头部区域裁切（64x64 贴图的左上 8x8） */
+  .wmc-ac__avatar.has-skin,
+  .wmc-ac__slotAvatar.has-skin {
+    /* 尺寸由 applySkinHead 计算 */
+    
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+    color: transparent;
+  }
+
+  /* 披风预览（贴在账号卡右侧） */
+  .wmc-ac__cape {
+    flex: none;
+    width: 26px;
+    height: 38px;
+    border-radius: 4px;
+    background: var(--wmc-jade-line);
+    border: 1px dashed var(--wmc-jade-line);
+    background-size: 64px 32px;
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    image-rendering: pixelated;
+  }
+
+  .wmc-ac__cape.has-cape {
+    border-style: solid;
+    border-color: var(--wmc-jade-line);
+  }
+
+  .wmc-ac__skinSource {
+    margin-top: 4px;
+    font-size: 0.688rem;
+    color: var(--wmc-jade);
+  }
+
+  .wmc-ac__skinSource:empty { display: none; }
+
+  /* ---------------------------------------------------------------- 离线槽位 */
+  .wmc-ac__slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+    /* 两块等高，避免按钮数量不同导致高度参差 */
+    align-items: start;
+  }
+
+  .wmc-ac__slot {
+    display: flex;
+    /* 按钮换行到卡片底部一行，而不是竖着把卡片撑高 */
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-lg);
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease), border-color var(--wmc-dur-fast) var(--wmc-ease), color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-ac__slot:hover { border-color: var(--wmc-jade-line); }
+
+  .wmc-ac__slot.is-current {
+    border-color: var(--wmc-jade-line);
+    background: var(--wmc-paper-2);
+    box-shadow: 0 0 0 1px var(--wmc-jade-line) inset;
+  }
+
+  /* ★ 第 119 轮：原来写死 rgba(255,255,255,0.38)，深色主题下变成一大块浅灰，
+     字压在灰上看不清。改成跟主题走的令牌 + 虚线。 */
+  .wmc-ac__slot.is-empty {
+    border-style: dashed;
+    border-color: var(--wmc-line-2);
+    background: transparent;
+  }
+
+  .wmc-ac__slot.is-empty .wmc-ac__slotMeta { color: var(--wmc-ink-3); }
+
+  .wmc-ac__slotAvatar {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    font-family: var(--wmc-font-serif);
+    font-size: 0.813rem;
+    font-weight: 600;
+    color: var(--wmc-jade-deep);
+    background: var(--wmc-paper-2);
+    border: 1px solid var(--wmc-line);
+    border-radius: var(--wmc-r-sm);
+  }
+
+  .wmc-ac__slotBody { flex: 1; min-width: 0; }
+
+
+  .wmc-ac__slotName {
+    font-size: 0.781rem;
+    font-weight: 500;
+    color: var(--wmc-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-ac__slotMeta {
+    margin-top: 2px;
+    font-family: var(--wmc-font-mono, ui-monospace, monospace);
+    font-size: 0.594rem;
+    color: var(--wmc-ink-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-ac__slotTag {
+    margin-top: 3px;
+    display: inline-block;
+    font-size: 0.594rem;
+    color: var(--wmc-jade);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+
+  .wmc-ac__slotBtns {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    /* 铺满剩余整行，自然落到卡片底部 */
+    flex-basis: 100%;
+    padding-left: 40px;
+  }
+
+  .wmc-ac__mini {
+    padding: 3px 7px;
+    font-family: var(--wmc-font-en);
+    font-size: 0.656rem;
+    color: var(--wmc-ink-2);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease), border-color var(--wmc-dur-fast) var(--wmc-ease), color var(--wmc-dur-fast) var(--wmc-ease);
+    white-space: nowrap;
+  }
+
+  .wmc-ac__mini:hover {
+    border-color: var(--wmc-jade-line);
+    background: var(--wmc-paper-2);
+  }
+
+  .wmc-ac__mini--primary {
+    color: var(--wmc-paper);
+    background: linear-gradient(150deg, var(--wmc-jade), var(--wmc-jade-deep));
+    border-color: transparent;
+  }
+
+  .wmc-ac__mini--primary:hover { background: linear-gradient(150deg, var(--wmc-jade), var(--wmc-jade-deep)); }
+
+  .wmc-ac__mini--danger { color: var(--wmc-cinnabar); }
+  .wmc-ac__mini--danger:hover { border-color: var(--wmc-cinnabar-soft); background: var(--wmc-cinnabar-soft); }
+
+  /* ---------------------------------------------------------------- 皮肤菜单 */
+  .wmc-ac__menu {
+    display: none;
+    flex-direction: column;
+    gap: 1px;
+    padding: 5px;
+    background: var(--wmc-paper);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-lg);
+    box-shadow: var(--wmc-sh-float);
+    position: absolute;
+    z-index: 20;
+    min-width: 168px;
+  }
+
+  .wmc-ac__menu.is-open { display: flex; }
+
+  .wmc-ac__menuItem {
+    padding: 7px 11px;
+    text-align: left;
+    font-family: var(--wmc-font-en);
+    font-size: 0.781rem;
+    color: var(--wmc-ink-2);
+    background: transparent;
+    border: none;
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .wmc-ac__menuItem:hover { background: var(--wmc-paper-2); }
+
+  /* 槽位皮肤的浮动菜单（挂到 portal，用 fixed 定位） */
+  .wmc-ac__float {
+    position: fixed;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 5px;
+    background: var(--wmc-paper);
+    border: 1px solid var(--wmc-hairline);
+    border-radius: var(--wmc-r-lg);
+    box-shadow: var(--wmc-sh-float);
+    min-width: 180px;
+  }
+
+  .wmc-ac__btn--sm {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+  }
+
+  /* 顶部按钮区需要相对定位，皮肤菜单才能贴着按钮弹出 */
+  .wmc-ac__actions { position: relative; }
+}
+
+/* =============================================================================
+   追加：内联输入条（替代 Electron 不支持的 window.prompt）
+   ============================================================================= */
+
+@layer wmc.panels {
+
+  .wmc-ac__ask {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    background: var(--wmc-paper-2);
+    border: 1px solid var(--wmc-jade-line);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  .wmc-ac__askTitle {
+    font-size: 0.75rem;
+    color: var(--wmc-ink-2);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .wmc-ac__askRow {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+  }
+
+  .wmc-ac__askInput {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    font-family: var(--wmc-font-en);
+    font-size: 0.813rem;
+    color: var(--wmc-ink);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-line-2);
+    border-radius: var(--wmc-r-sm);
+    outline: none;
+    transition: border-color var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-ac__askInput:focus {
+    border-color: var(--wmc-jade-soft);
+    box-shadow: 0 0 0 3px var(--wmc-jade-line);
+  }
+}

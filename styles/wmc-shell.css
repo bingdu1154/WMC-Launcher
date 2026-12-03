@@ -1,0 +1,794 @@
+/* =============================================================================
+   WMC · 全局框架（左侧工具轨 + 顶部栏 + 页目标题 + 内容区）
+   -----------------------------------------------------------------------------
+   做法：
+     · 左侧是一条**工具轨**：深石墨底、无暗纹，选中项用一道 2px 主色竖条 + 亮字
+     · 顶部栏不是「网页 header」，是桌面软件的标题条：细结构线、右侧窗口键
+     · 内容区铺在暖灰台面上，面板自己带一道细线，不做浮空卡片
+   ============================================================================= */
+
+@layer wmc.shell {
+
+  /* ================================================================ 宿主 / 骨架 */
+  .wmc-appBody {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--wmc-bg);
+  }
+
+  .wmc-app {
+    display: grid;
+    grid-template-columns: var(--wmc-nav-w) minmax(0, 1fr);
+    /* 行高必须约束在容器内，否则菜单变长会把两侧撑高、下半截被裁 */
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
+    /* 用 dvh 而不是 vh，避免系统任务栏遮挡；最小高度覆盖常见最小窗口 */
+    min-height: 480px;
+    background-color: var(--wmc-bg);
+    background-image: var(--wmc-bench-texture);
+    color: var(--wmc-ink);
+    font-family: var(--wmc-font-serif);
+    overflow: hidden;
+  }
+
+  /* ================================================================ 左侧工具轨 */
+  .wmc-app__nav {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;              /* 允许被压矮，内部滚动才能生效 */
+    padding: 0 0 12px;
+    background: linear-gradient(180deg, var(--wmc-nav-bg-from), var(--wmc-nav-bg-to));
+    border-right: 1px solid rgba(0, 0, 0, 0.35);
+    box-shadow: var(--wmc-sh-nav);
+    overflow: hidden;
+  }
+
+  /* ---------------- 菜单滚动区 ---------------- */
+  .wmc-nav__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+    padding: 4px 9px 0;
+  }
+
+  /* 极细滚动条：不出现 Windows 默认的灰色粗条 */
+  .wmc-nav__scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .wmc-nav__scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .wmc-nav__scroll::-webkit-scrollbar-thumb {
+    background: rgba(238, 235, 227, 0.18);
+    border: 0;
+    border-radius: 3px;
+  }
+
+  .wmc-nav__scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(238, 235, 227, 0.30);
+  }
+
+  .wmc-nav__scroll::-webkit-scrollbar-thumb:active {
+    background: rgba(238, 235, 227, 0.42);
+  }
+
+  .wmc-nav__scroll::-webkit-scrollbar-button {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  .wmc-nav__scroll::-webkit-scrollbar-corner { background: transparent; }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .wmc-nav__scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(238, 235, 227, 0.22) transparent;
+    }
+  }
+
+  /* Logo：品牌区压在轨道顶部，底色比轨道再深半档，形成一条「铭牌」 */
+  .wmc-nav__brand {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 16px 14px;
+    margin-bottom: 2px;
+    background: rgba(0, 0, 0, 0.16);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    /* 无边框窗口：品牌条可拖动窗口 */
+    -webkit-app-region: drag;
+  }
+
+  /* 印章：方角 + 渐变，像工作台上的一枚编号牌 */
+  /* ★ 第 123 轮：品牌标识重做
+     原来是「绿色渐变块 + 白字 W」，像一块按钮。现在改成：
+     透空的细描边方块 + 主色字 + 一条对角切口，更像一枚钢印 / 编号牌，
+     和整个「工作台」的语言一致（不靠填色块抢视线）。 */
+  .wmc-nav__seal {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    overflow: hidden;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.938rem;
+    font-weight: var(--wmc-fw-black);
+    letter-spacing: 0;
+    line-height: 1;
+    color: #BFE0C9;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(191, 224, 201, 0.42);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: color var(--wmc-dur) var(--wmc-ease),
+                border-color var(--wmc-dur) var(--wmc-ease),
+                background-color var(--wmc-dur) var(--wmc-ease);
+  }
+
+  /* 右下角一道斜切：不填满，留白让它像「刻」出来的 */
+  .wmc-nav__seal::after {
+    content: "";
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 16px;
+    height: 16px;
+    background: linear-gradient(135deg, transparent 46%, rgba(191, 224, 201, 0.5) 46%);
+    pointer-events: none;
+  }
+
+  .wmc-nav__brand:hover .wmc-nav__seal {
+    color: #E8F5EC;
+    border-color: rgba(191, 224, 201, 0.7);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .wmc-nav__brandText { min-width: 0; }
+
+  .wmc-nav__brandName {
+    font-family: var(--wmc-font-mono);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.1;
+    color: var(--wmc-nav-text-active);
+  }
+
+  .wmc-nav__brandPinyin {
+    margin-top: 3px;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.531rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(238, 235, 227, 0.38);
+  }
+
+  /* 分组标题：小一号、字距拉开、带一条到边的细线 */
+  .wmc-nav__group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 15px 8px 5px;
+    font-size: 0.625rem;
+    font-weight: var(--wmc-fw-medium);
+    letter-spacing: 0.18em;
+    color: var(--wmc-nav-group);
+  }
+
+  .wmc-nav__group::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.055);
+  }
+
+  /* 菜单项 */
+  .wmc-nav__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 9px 7px 13px;
+    font-family: inherit;
+    font-size: 0.813rem;
+    color: var(--wmc-nav-text);
+    background: transparent;
+    border: 0;
+    border-radius: var(--wmc-r-xs);
+    cursor: pointer;
+    text-align: left;
+    transition: color var(--wmc-dur) var(--wmc-ease),
+                background-color var(--wmc-dur) var(--wmc-ease);
+  }
+
+  /* 左侧 2px 指示条：默认收起，悬停露一半，选中立起 */
+  .wmc-nav__item::before {
+    content: "";
+    position: absolute;
+    left: -9px;
+    top: 50%;
+    width: 2px;
+    height: 15px;
+    margin-top: -7.5px;
+    background: #7FA98A;
+    border-radius: 0 2px 2px 0;
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform var(--wmc-dur) var(--wmc-ease-out);
+  }
+
+  .wmc-nav__item:hover {
+    color: rgba(255, 255, 255, 0.92);
+    background: var(--wmc-nav-hover);
+  }
+
+  .wmc-nav__item:hover::before { transform: scaleY(0.45); }
+
+  /* 选中态：文字纯白 + 加粗 + 微亮底 + 主色竖条 */
+  .wmc-nav__item--active {
+    color: #FFFFFF;
+    font-weight: var(--wmc-fw-bold);
+    background: rgba(255, 255, 255, 0.055);
+  }
+
+  .wmc-nav__item--active::before { transform: scaleY(1); }
+
+  .wmc-nav__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: currentColor;
+    opacity: 0.6;
+    transition: opacity var(--wmc-dur) var(--wmc-ease), color var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-nav__icon svg { width: 100%; height: 100%; }
+
+  .wmc-nav__item--active .wmc-nav__icon { opacity: 1; color: #9CC5A9; }
+
+  .wmc-nav__label { flex: 1 1 auto; }
+
+  /* 角标：等宽小字，只在悬停/选中时提亮，避免十几行花里胡哨 */
+  .wmc-nav__badge {
+    flex: 0 0 auto;
+    padding: 0 4px;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.531rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: rgba(238, 235, 227, 0.30);
+    border: 1px solid rgba(238, 235, 227, 0.10);
+    border-radius: 2px;
+    transition: color var(--wmc-dur) var(--wmc-ease),
+                border-color var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-nav__item:hover .wmc-nav__badge,
+  .wmc-nav__item--active .wmc-nav__badge {
+    color: rgba(238, 235, 227, 0.66);
+    border-color: rgba(238, 235, 227, 0.22);
+  }
+
+  /* 左下角账号卡：贴在轨道底部，深度比轨道再深一档 */
+  .wmc-nav__user {
+    position: relative;
+    flex: 0 0 auto;
+    margin: 4px 9px 0;
+    padding: 9px 10px;
+    background: var(--wmc-nav-card);
+    border: 1px solid var(--wmc-nav-card-line);
+    border-radius: var(--wmc-r-sm);
+    cursor: pointer;
+    transition: background-color var(--wmc-dur) var(--wmc-ease),
+                border-color var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-nav__user:hover {
+    background: rgba(238, 235, 227, 0.08);
+    border-color: rgba(238, 235, 227, 0.20);
+  }
+
+  .wmc-nav__userTop {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .wmc-nav__avatar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    font-size: 0.875rem;
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-on-dark);
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: var(--wmc-r-xs);
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    image-rendering: pixelated;
+  }
+
+  /* 皮肤头像：具体尺寸由 applySkinHead() 按容器实际大小算成像素值 */
+  .wmc-nav__avatar--skin,
+  .wmc-skin-head {
+    background-repeat: no-repeat;
+    color: transparent;
+    text-indent: -9999px;
+    overflow: hidden;
+    image-rendering: pixelated;
+  }
+
+  .wmc-nav__userName {
+    font-size: 0.781rem;
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-nav-text-active);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-nav__state {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 1px;
+    font-size: 0.656rem;
+    color: var(--wmc-on-dark-2);
+  }
+
+  .wmc-nav__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #7FB08C;
+    flex: 0 0 auto;
+  }
+
+  .wmc-nav__dot--offline { background: #8E8A80; }
+
+  /* 版本号：等宽，压在卡片底部一条细线上 */
+  .wmc-nav__version {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: var(--wmc-font-mono);
+    font-size: 0.594rem;
+    letter-spacing: 0.04em;
+    color: rgba(238, 235, 227, 0.28);
+  }
+
+  /* ================================================================ 主区 */
+  .wmc-app__main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background-color: var(--wmc-bg);
+    background-image: var(--wmc-bench-texture);
+  }
+
+  /* 顶部栏：桌面软件的标题条 */
+  .wmc-topbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 0 0 auto;
+    padding: 11px 16px 10px 22px;
+    background: var(--wmc-paper-2);
+    border-bottom: 1px solid var(--wmc-line);
+    -webkit-app-region: drag;
+  }
+
+  .wmc-topbar__search {
+    position: relative;
+    flex: 0 1 240px;
+    min-width: 160px;
+    -webkit-app-region: no-drag;
+  }
+
+  .wmc-topbar__search input {
+    width: 100%;
+    padding: 6px 12px 6px 30px;
+    font-family: inherit;
+    font-size: var(--wmc-fs-sm);
+    color: var(--wmc-ink);
+    background: var(--wmc-mat-panel);
+    border: 1px solid var(--wmc-line-2);
+    border-radius: var(--wmc-r-sm);
+    transition: border-color var(--wmc-dur) var(--wmc-ease),
+                box-shadow var(--wmc-dur) var(--wmc-ease);
+  }
+
+  .wmc-topbar__search input::placeholder { color: var(--wmc-ink-4); }
+
+  .wmc-topbar__search input:focus {
+    outline: none;
+    border-color: var(--wmc-jade);
+    box-shadow: 0 0 0 2px var(--wmc-jade-soft);
+  }
+
+  .wmc-topbar__searchIcon {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 13px;
+    height: 13px;
+    color: var(--wmc-ink-4);
+    pointer-events: none;
+  }
+
+  .wmc-topbar__searchIcon svg { width: 100%; height: 100%; }
+
+  .wmc-topbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    -webkit-app-region: no-drag;
+  }
+
+  /* 窗口按钮：无边框，悬停只有极淡底色；关闭键才变红 */
+  .wmc-winbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 26px;
+    color: var(--wmc-ink-3);
+    background: transparent;
+    border: 0;
+    border-radius: var(--wmc-r-xs);
+    cursor: pointer;
+    transition: background-color var(--wmc-dur-fast) var(--wmc-ease),
+                color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-winbtn svg { width: 13px; height: 13px; }
+
+  .wmc-winbtn:hover {
+    color: var(--wmc-ink);
+    background: rgba(35, 32, 28, 0.07);
+  }
+
+  .wmc-winbtn--close:hover {
+    color: #FFFFFF;
+    background: var(--wmc-cinnabar-dark);
+  }
+
+  /* ================================================================ 页目标题 */
+  /* 一行：小号英文（等宽、拉开字距）+ 大号中文 */
+  .wmc-pageTitle {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .wmc-pageTitle--right { align-items: flex-end; text-align: right; }
+
+  .wmc-pageTitle__en {
+    order: 1;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--wmc-jade-deep);
+    white-space: nowrap;
+  }
+
+  .wmc-pageTitle__cn {
+    order: 0;
+    font-family: var(--wmc-font-serif);
+    font-size: var(--wmc-fs-xl);
+    font-weight: var(--wmc-fw-bold);
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    color: var(--wmc-ink);
+  }
+
+  /* ================================================================ 内容区 */
+  .wmc-page {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px 24px;
+    background: transparent;
+  }
+
+  .wmc-page__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* 尚未实现的页面占位 */
+  .wmc-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 300px;
+    padding: 38px 24px;
+    text-align: center;
+    background: var(--wmc-mat-panel);
+    border: 1px dashed var(--wmc-line-2);
+    border-radius: var(--wmc-r-lg);
+  }
+
+  .wmc-placeholder__icon { font-size: 1.625rem; opacity: 0.35; }
+
+  .wmc-placeholder__title {
+    font-size: var(--wmc-fs-lg);
+    font-weight: var(--wmc-fw-bold);
+    color: var(--wmc-ink);
+  }
+
+  .wmc-placeholder__text {
+    max-width: 520px;
+    font-size: var(--wmc-fs-sm);
+    line-height: 1.8;
+    color: var(--wmc-ink-3);
+  }
+
+  /* ================================================================ 窄窗口 */
+  @media (max-width: 1080px) {
+    .wmc-app { grid-template-columns: 200px minmax(0, 1fr); }
+    .wmc-pageTitle__cn { font-size: var(--wmc-fs-lg); }
+    .wmc-topbar__search { flex-basis: 160px; }
+    .wmc-page { padding: 14px 16px 20px; }
+  }
+
+  @media (max-width: 860px) {
+    .wmc-app { grid-template-columns: 62px minmax(0, 1fr); }
+    .wmc-nav__brandText,
+    .wmc-nav__group,
+    .wmc-nav__label,
+    .wmc-nav__badge,
+    .wmc-nav__userName,
+    .wmc-nav__state,
+    .wmc-nav__version { display: none; }
+    .wmc-nav__brand { justify-content: center; padding: 14px 0; }
+    .wmc-nav__item { justify-content: center; padding: 9px 0; }
+    .wmc-nav__user { margin: 4px 6px 0; padding: 7px; }
+    .wmc-nav__userTop { justify-content: center; }
+  }
+}
+
+/* =============================================================================
+   右下角下载进度浮窗
+   -----------------------------------------------------------------------------
+   ★ 类名独立成 .wmc-float —— 原来它和「游戏下载页」共用 .wmc-dl，
+     浮窗的 position:fixed / opacity:0 会被游戏下载页的根节点一起吃掉，
+     那一整页就显示成空白。两边分开，互不影响。
+   ============================================================================= */
+
+@layer wmc.panels {
+  .wmc-float {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1400;
+    width: 300px;
+    color: var(--wmc-on-dark);
+    background: var(--wmc-deep);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: var(--wmc-r-md);
+    box-shadow: 0 14px 34px rgba(20, 18, 15, 0.34);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity var(--wmc-dur) var(--wmc-ease-out),
+                transform var(--wmc-dur) var(--wmc-ease-out);
+  }
+
+  .wmc-float.is-open { opacity: 1; transform: none; pointer-events: auto; }
+
+  /* ---- 头部 ---- */
+  .wmc-float__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    background: rgba(0, 0, 0, 0.18);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .wmc-float__dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7FB08C;
+    animation: wmc-float-breathe 1.8s ease-in-out infinite;
+  }
+
+  .wmc-float__dot.is-idle { animation: none; opacity: 1; }
+  .wmc-float__dot.is-done { background: #8FC49B; animation: none; }
+  .wmc-float__dot.is-error { background: #CE7A5F; animation: none; }
+
+  @keyframes wmc-float-breathe {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .wmc-float__headInfo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .wmc-float__headText {
+    font-size: 0.719rem;
+    font-weight: 600;
+    color: var(--wmc-on-dark);
+    letter-spacing: 0.01em;
+  }
+
+  .wmc-float__headMeta {
+    font-family: var(--wmc-font-mono);
+    font-size: 0.563rem;
+    color: var(--wmc-on-dark-3);
+  }
+
+  .wmc-float__ring {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    line-height: 0;
+  }
+
+  .wmc-float__ring svg { display: block; overflow: visible; }
+
+  .wmc-float__ring circle:last-child {
+    transition: stroke-dashoffset 320ms var(--wmc-ease), stroke 320ms;
+  }
+
+  .wmc-float__headBtns { flex: none; display: flex; gap: 1px; }
+
+  .wmc-float__btn {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--wmc-on-dark-3);
+    background: transparent;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: color var(--wmc-dur-fast) var(--wmc-ease),
+                background-color var(--wmc-dur-fast) var(--wmc-ease);
+  }
+
+  .wmc-float__btn:hover { color: var(--wmc-on-dark); background: rgba(255, 255, 255, 0.10); }
+
+  /* ---- 任务列表 ---- */
+  .wmc-float__list {
+    padding: 9px 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .wmc-float.is-collapsed .wmc-float__list { display: none; }
+
+  .wmc-float__list::-webkit-scrollbar { width: 4px; }
+  .wmc-float__list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 2px; }
+
+  .wmc-float__row { display: flex; flex-direction: column; gap: 4px; }
+
+  .wmc-float__rowTop {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .wmc-float__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.688rem;
+    color: var(--wmc-on-dark);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-float__pct {
+    flex: none;
+    font-family: var(--wmc-font-mono);
+    font-size: 0.594rem;
+    font-weight: 600;
+    color: #9CC5A9;
+  }
+
+  .wmc-float__row.is-error .wmc-float__pct { color: #E3A18C; }
+
+  .wmc-float__bar {
+    position: relative;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+
+  .wmc-float__barFill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-radius: 2px;
+    background: #7FB08C;
+    transition: width 340ms var(--wmc-ease);
+  }
+
+  .wmc-float__barFill.is-done { background: #8FC49B; }
+  .wmc-float__barFill.is-error { background: #CE7A5F; }
+
+  .wmc-float__stage {
+    font-size: 0.563rem;
+    color: var(--wmc-on-dark-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wmc-float__row.is-done .wmc-float__stage { color: #9CC5A9; }
+  .wmc-float__row.is-error .wmc-float__stage { color: #E3A18C; }
+
+  .wmc-float__more {
+    font-size: 0.563rem;
+    color: var(--wmc-on-dark-3);
+    text-align: center;
+    padding-top: 1px;
+  }
+}
+
+@layer wmc.panels {
+  /* [第 155 轮] 用户后来要求「界面上的信息都能复制」，
+     这里原来锁死整个游戏下载页的做法取消。
+     只保留：拖动/点按区域（按钮）不可选，正文照常可选中复制。 */
+  .wmc-dl {
+    cursor: default;
+  }
+
+  /* 但按钮仍要手型 */
+  .wmc-dl__btn,
+  .wmc-dl__headBtns button {
+    cursor: pointer;
+  }
+}

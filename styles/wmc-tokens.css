@@ -1,0 +1,201 @@
+/* =============================================================================
+   WMC · 全局设计令牌
+   -----------------------------------------------------------------------------
+   设计定位：**一张工作台**，不是一堆卡片浮在网页上。
+     启动器本质上是一张桌面工具的台面：左边一条工具轨，中间一块操作台。
+     所以层次靠「底色差 + 一道细结构线」，不靠大阴影、不靠毛玻璃。
+
+   材质基调：
+     · 台面（页面底） 暖灰 #E7E3DB —— 旧木工作台 + 一点纸感
+     · 面板（卡片）   温白 #FCFBF8 —— 不刺眼的纸，边缘一道深色接线
+     · 结构色（侧栏） 深石墨 #262B2E —— 有分量，能托住整块界面
+     · 主色           松针绿 #3D6B4F —— 只给「主操作」和「选中」
+     · 强调色         赤陶 #B4553A —— 只给「启动游戏」一颗按钮和少量提醒
+     · 状态           苔绿 #4C7A57 / 麦黄 #B08238 / 赤陶 #B4553A
+
+   字体：
+     · 中文           思源黑体 → 苹方 → 微软雅黑（宋体在小字号发虚，这次不用）
+     · 数字 / 版本号   Cascadia Mono（等宽，版本号、内存、体积能对齐）
+
+   模块化约定：本文件只声明变量，全部挂在 .wmc-scope 上；选择器一律 .wmc- 前缀。
+   ★ 深色主题与个性化覆盖在 wmc-settings-page.css 末尾，这里只放浅色基准。
+   ============================================================================= */
+
+@layer wmc.tokens {
+
+  .wmc-scope {
+    /* ================================================================ 字体 */
+    --wmc-font-sans: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Noto Sans SC",
+                     "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    /* 保留旧变量名（外壳/页面大量引用），语义统一为无衬线正文字体 */
+    --wmc-font-serif: var(--wmc-font-sans);
+    --wmc-font-mono: "Cascadia Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --wmc-font-en: var(--wmc-font-sans);
+
+    /* 字号阶
+       ------------------------------------------------------------------
+       ★ 关键：这些值**必须乘上 --wmc-font-scale**，不能直接用 rem。
+       因为 rem 是相对**根元素 (html)** 的，而「字号」偏好是挂在 .wmc-scope
+       上的 —— .wmc-scope 自己的 font-size 变了，里面的 rem 并不会跟着变。
+       所以这里用 em（相对本元素字号 = 已缩放的 .wmc-scope），
+       这样 90% / 110% 才会真正传导到每一处用 --wmc-fs-* 的地方。 */
+    --wmc-fs-xs: 0.6875em;    /* 11px */
+    --wmc-fs-sm: 0.78125em;   /* 12.5px */
+    --wmc-fs-md: 0.84375em;   /* 13.5px */
+    --wmc-fs-lg: 0.9375em;    /* 15px */
+    --wmc-fs-xl: 1.1875em;    /* 19px */
+    --wmc-fs-2xl: 1.5em;      /* 24px */
+    --wmc-fs-3xl: 2em;        /* 32px */
+
+    --wmc-fw-normal: 400;
+    --wmc-fw-medium: 500;
+    /* 黑体 700 在 Windows 上会糊，600 才是「粗」的甜点 */
+    --wmc-fw-bold: 600;
+    --wmc-fw-black: 700;
+
+    --wmc-lh-tight: 1.25;
+    --wmc-lh-normal: 1.65;
+
+    /* ================================================================ 底色 / 台面 */
+    --wmc-bg: #E7E3DB;
+    --wmc-paper: #FCFBF8;
+    --wmc-paper-2: #F4F1EB;
+    --wmc-paper-3: #E9E4DA;
+    --wmc-paper-hover: #FFFFFF;
+
+    /* ================================================================ 主色 / 结构色 */
+    --wmc-deep: #262B2E;
+    --wmc-deep-2: #1B1F21;
+    --wmc-deep-3: #121517;
+    --wmc-teal: #3E4649;
+
+    /* 松针绿：主操作、选中态 */
+    --wmc-jade: #3D6B4F;
+    --wmc-jade-deep: #2F5741;
+    --wmc-jade-soft: rgba(61, 107, 79, 0.10);
+    --wmc-jade-line: rgba(61, 107, 79, 0.34);
+    --wmc-jade-glow: rgba(61, 107, 79, 0.16);
+
+    /* 主色上的文字色：由 applyPrefs 按主色亮度自动选
+       （浅主色配深字、深主色配浅字，避免「麦黄底 + 白字」那种糊掉的情况） */
+    --wmc-on-primary: #F7FBF8;
+
+    /* 赤陶：启动按钮与警示点缀，全站克制 */
+    --wmc-cinnabar: #B4553A;
+    --wmc-cinnabar-dark: #96452D;
+    --wmc-cinnabar-soft: rgba(180, 85, 58, 0.10);
+    --wmc-cinnabar-line: rgba(180, 85, 58, 0.34);
+
+    /* 中性文字（带暖，不用纯灰） */
+    --wmc-ink: #23201C;
+    --wmc-ink-2: #4A463F;
+    --wmc-ink-3: #7B756B;
+    --wmc-ink-4: #A8A296;
+
+    /* 麦黄：只做「需要留意」，不当装饰 */
+    --wmc-gold: #B08238;
+    --wmc-gold-soft: #E6D7B4;
+    --wmc-gold-weak: rgba(176, 130, 56, 0.22);
+    --wmc-gold-line: rgba(176, 130, 56, 0.40);
+    --wmc-gold-glow: rgba(176, 130, 56, 0.22);
+    --wmc-gold-deep: #8A6327;
+
+    /* 中性线 */
+    --wmc-line: rgba(35, 32, 28, 0.10);
+    --wmc-line-2: rgba(35, 32, 28, 0.16);
+    --wmc-hairline: rgba(35, 32, 28, 0.075);
+    --wmc-scrim: rgba(22, 20, 17, 0.52);
+
+    /* 石板蓝：中性信息标签 */
+    --wmc-indigo: #3A5566;
+    --wmc-indigo-soft: rgba(58, 85, 102, 0.86);
+    --wmc-indigo-line: rgba(58, 85, 102, 0.32);
+
+    /* 状态绿：在线 / 就绪 */
+    --wmc-jade-green: #4C7A57;
+
+    /* 反白 */
+    --wmc-on-dark: #F2EFE8;
+    --wmc-on-dark-2: rgba(242, 239, 232, 0.64);
+    --wmc-on-dark-3: rgba(242, 239, 232, 0.38);
+
+    /* ================================================================ 侧边导航（深石墨） */
+    --wmc-nav-bg-from: #272C30;
+    --wmc-nav-bg-to: #1E2225;
+    --wmc-nav-w: 224px;
+    --wmc-nav-text: rgba(238, 235, 227, 0.60);
+    --wmc-nav-text-active: #FBFAF6;
+    --wmc-nav-group: rgba(238, 235, 227, 0.32);
+    --wmc-nav-hover: rgba(238, 235, 227, 0.055);
+    --wmc-nav-card: rgba(238, 235, 227, 0.045);
+    --wmc-nav-card-line: rgba(238, 235, 227, 0.10);
+
+    /* 主面板的极淡等高线底纹（原来是折线山峦，太像插画） */
+    --wmc-ink-mountain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='300' viewBox='0 0 1200 300'%3E%3Cg fill='none' stroke='%2323201C' stroke-opacity='0.05' stroke-width='1'%3E%3Cpath d='M-20 232 C 150 172, 240 212, 364 166 S 612 92, 762 146 S 1012 224, 1220 164'/%3E%3Cpath d='M-20 258 C 158 204, 256 242, 380 196 S 622 130, 772 178 S 1018 250, 1220 196'/%3E%3Cpath d='M-20 284 C 166 234, 272 270, 396 226 S 632 166, 782 210 S 1024 276, 1220 226'/%3E%3C/g%3E%3C/svg%3E");
+
+    /* ================================================================ 圆角（桌面工具：只磨掉锐角） */
+    --wmc-r-xs: 3px;
+    --wmc-r-sm: 5px;
+    --wmc-r-md: 8px;
+    --wmc-r-lg: 12px;
+    --wmc-r-pill: 999px;
+
+    /* ================================================================ 阴影（浅、短，不做「浮空卡片」） */
+    --wmc-sh-1: 0 1px 1px rgba(35, 32, 28, 0.04);
+    --wmc-sh-2: 0 2px 5px rgba(35, 32, 28, 0.055);
+    --wmc-sh-3: 0 8px 20px rgba(35, 32, 28, 0.10);
+    --wmc-sh-lift: 0 9px 22px rgba(35, 32, 28, 0.12);
+    --wmc-sh-float: 0 1px 2px rgba(35, 32, 28, 0.045);
+    --wmc-sh-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    --wmc-sh-nav: 1px 0 0 rgba(0, 0, 0, 0.14), 8px 0 22px rgba(20, 18, 15, 0.05);
+
+    /* ================================================================ 动效 */
+    --wmc-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --wmc-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --wmc-dur-fast: 120ms;
+    --wmc-dur: 180ms;
+    --wmc-dur-slow: 260ms;
+
+    /* ---------------- 弹窗开合：一律「从左往右滑入，再慢慢滑回去」 ----------------
+       统一放在令牌里，改一处所有弹窗的节奏就一起变：
+         · 时长 420ms —— 比普通交互慢一档，能明显看出「滑进来」
+         · 缓动 ease-out —— 进场先快后慢，停得稳
+         · 位移从 -56px 起 —— 负 X 就是屏幕左侧，往右滑到位
+       退场复用同一组值，所以退回去同样慢、同样往左收。 */
+    --wmc-slide-from: -56px;
+    --wmc-slide-dur: 420ms;
+    --wmc-slide-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+    /* ================================================================ 尺寸 */
+    --wmc-sidebar-w: 178px;
+    --wmc-card-min: 252px;
+    --wmc-cover-ratio: 16 / 9;
+    --wmc-row-h: 38px;
+    --wmc-topbar-h: 58px;
+
+    /* ================================================================ 纹理 */
+    --wmc-paper-texture: none;
+    /* 台面颗粒：极弱，避免大面积纯色发死 */
+    --wmc-bench-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E");
+    /* 竖格信笺：黄历 / 浮层用（比原来淡） */
+    --wmc-letter-lines: repeating-linear-gradient(90deg,
+      rgba(35, 32, 28, 0.04) 0 1px, transparent 1px 28px);
+    --wmc-cloud-pattern: none;
+    --wmc-nav-pattern: none;
+
+    /* ================================================================ 个性化可调（由设置页覆盖） */
+    /* 面板材质 */
+    --wmc-mat-panel: #FCFBF8;
+    --wmc-mat-blur: none;
+    --wmc-mat-grain: none;
+    /* 结构线粗细 */
+    --wmc-hairline-w: 1px;
+    /* 字号缩放（设置页 90% / 100% / 110% 改它） */
+    --wmc-font-scale: 1;
+    /* 主色一族（设置里换主题色时整体替换） */
+    --wmc-accent: var(--wmc-jade);
+    --wmc-accent-deep: var(--wmc-jade-deep);
+    --wmc-accent-soft: var(--wmc-jade-soft);
+    --wmc-accent-line: var(--wmc-jade-line);
+  }
+}

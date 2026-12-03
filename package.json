@@ -1,0 +1,96 @@
+{
+  "name": "wmc-launcher",
+  "productName": "WMC",
+  "version": "1.0.4",
+  "description": "WMC 启动器 —— 水墨青绿风格的 Minecraft 启动器（Electron）",
+  "main": "main.js",
+  "author": "WMC Launcher",
+  "license": "MIT",
+  "scripts": {
+    "start": "node start-wmc.mjs",
+    "start:min": "node start-wmc.mjs --minimal",
+    "start:raw": "electron . --no-sandbox",
+    "dev": "node start-wmc.mjs --dev",
+    "boot": "node start-wmc.mjs --verify",
+    "package": "electron-forge package",
+    "make": "electron-forge make",
+    "selftest": "node --no-warnings tools/check-ui.mjs",
+    "selftest:network": "node --no-warnings tools/check-network.mjs",
+    "selftest:hardening": "node --no-warnings tools/check-hardening.cjs",
+    "diag:urls": "node --no-warnings tools/probe-400.cjs",
+    "diag:ua": "node --no-warnings tools/probe-ua.cjs",
+    "install:real": "node --no-warnings tools/real-install.cjs",
+    "test:authlib": "node --no-warnings tools/real-authlib.cjs",
+    "test:isolation": "node --no-warnings tools/real-isolation.cjs",
+    "test:fabric": "node --no-warnings tools/real-fabric.cjs",
+    "verify": "node --no-warnings tools/verify-all.mjs",
+    "build:all": "node tools/build-all.js",
+    "build:portable": "node tools/build-all.js --portable",
+    "build:installer": "node tools/build-all.js --installer"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/maker-squirrel": "^8.0.1",
+    "@electron-forge/maker-zip": "^8.0.1",
+    "electron": "^45.2.1",
+    "electron-builder": "^26.18.0"
+  },
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "name": "WMC",
+        "asar": true,
+        "executableName": "wmc",
+        "ignore": [
+          "^/\\.wmc-",
+          "^/\\.verify",
+          "^/tools",
+          "^/examples",
+          "^/INTEGRATION\\.md$",
+          "^/\\.dsh",
+          "^/out",
+          "^/out/",
+          "^/dist",
+          "^/dist-update",
+          "^/\\.git",
+          "^/terracotta",
+          "^/downloads",
+          "^/runtime",
+          "^/cache",
+          "^/libraries",
+          "^/\\.cache",
+          "^/docs",
+          "^/PCL",
+          "^/\\.reports",
+          "^/\\.launcher",
+          "^/start-wmc\\.mjs",
+          "^/HANDOFF-UI\\.md$",
+          "^/\\.gitignore$",
+          "^/\\.npmrc$",
+          "^/update-pending\\.json$",
+          "^/update\\.json$",
+          "^/electron-builder\\.config\\.js$",
+          "^/icon-512\\.png$"
+        ]
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-squirrel",
+          "config": {
+            "name": "WMC",
+            "setupExe": "WMC-Setup-1.0.4.exe"
+          }
+        },
+        {
+          "name": "@electron-forge/maker-zip",
+          "platforms": [
+            "darwin",
+            "win32",
+            "linux"
+          ]
+        }
+      ]
+    }
+  },
+  "_note": "不要在这里加 \"type\": \"module\" —— main.js 与 preload.js 是 CommonJS（Electron 的默认约定）；渲染层的 ES Module 由 scripts/package.json 显式声明。"
+}
