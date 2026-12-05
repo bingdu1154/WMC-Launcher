@@ -169,10 +169,28 @@ function parseVersion(text) {
   return [Number(m[1]), Number(m[2] || 0), Number(m[3] || 0), Number(m[4] || 0)];
 }
 
+/**
+ * 比较两个版本。返回 1 / 0 / -1。
+ *
+ * ★ 第 191 轮（用户实测）：Release tag 写成 `v1.05`（少一个点），
+ *   按点分段得到 [1, 5]，而当前版本 1.0.5 是 [1, 0, 5]，
+ *   5 > 0 → 判定「有新版本」，于是明明最新版还提示下载。
+ *
+ *   这类手写 tag 的歧义没法用纯语义解决，加一条兜底：
+ *   把「所有数字连起来」再比一次，两边相同就认为同版本。
+ *   1.05 → "105"，1.0.5 → "105" → 相等，不再误报。
+ */
+function sameByDigits(a, b) {
+  const da = String(a || '').replace(/[^0-9]/g, '');
+  const db = String(b || '').replace(/[^0-9]/g, '');
+  return !!da && da === db;
+}
+
 function compareVersion(a, b) {
   const pa = parseVersion(a);
   const pb = parseVersion(b);
   if (!pa || !pb) return 0;
+  if (sameByDigits(a, b)) return 0;
   for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
     const x = pa[i] || 0;
     const y = pb[i] || 0;
@@ -183,9 +201,15 @@ function compareVersion(a, b) {
 
 /* ------------------------------------------------------------ 待重启标记 */
 
-function getPending(userDataDir) {
+function getPending(userDataDir, currentVersion) {
   const j = readJsonFile(pendingFile(userDataDir));
   if (!j || !j.packagePath) return null;
+  /* ★ 第 191 轮：待安装标记会一直挂着（用户实测已经是 1.0.5 了还显示「待安装 v1.0.3」）。
+     当前版本已经 >= 待安装版本 → 说明那次更新早就生效了，标记该清掉。 */
+  if (currentVersion && j.version && compareVersion(currentVersion, j.version) >= 0) {
+    try { fs.rmSync(pendingFile(userDataDir), { force: true }); } catch { /* 忽略 */ }
+    return null;
+  }
   return {
     packagePath: String(j.packagePath),
     version: String(j.version || ''),
@@ -332,6 +356,7 @@ async function check(p = {}) {
   let sha256 = '';
   let size = 0;
   let from = '';
+  let noAssetNote = '';
 
   if (source.type === 'github') {
     const r = await fetchGithubRelease(source.repo);
@@ -340,13 +365,21 @@ async function check(p = {}) {
     latest = String(rel.tag_name || rel.name || '').trim();
     notes = String(rel.body || '');
     pubDate = String(rel.published_at || '');
+    /* ★ 第 190 轮（用户实测「检测更新是摆设」）：
+       旧代码在「Release 没有可下载资产」时**直接 return**，
+       根本没走到下面的版本比较，于是永远显示「已是最新」。
+       现在先判版本，再判资产；没有资产也要如实告诉用户「有新版本但没传文件」。 */
     const picked = pickAsset(rel.assets, packaged);
-    if (!picked) return { ...base, ok: false, latestVersion: latest, reason: '这个 Release 没有任何可下载的资产' };
-    asset = picked.asset;
-    assetKind = picked.kind;
-    const dg = String(asset.digest || '');
-    sha256 = /^sha256:/i.test(dg) ? dg.slice(7) : '';
-    size = Number(asset.size || 0);
+    noAssetNote = picked ? '' : '新版本已发布，但这个 Release 还没有上传可下载的文件（去 GitHub 补传安装包即可）';
+    if (picked) {
+      asset = picked.asset;
+      assetKind = picked.kind;
+    }
+    if (asset) {
+      const dg = String(asset.digest || '');
+      sha256 = /^sha256:/i.test(dg) ? dg.slice(7) : '';
+      size = Number(asset.size || 0);
+    }
     from = r.from;
   } else {
     const r = await loadManifest({ launcherDir, source });
@@ -365,6 +398,10 @@ async function check(p = {}) {
   }
 
   if (!latest) return { ...base, ok: false, reason: '无法从更新源解析出版本号' };
+  if (!parseVersion(latest)) {
+    return { ...base, ok: false, latestVersion: latest,
+      reason: `Release 的 tag「${latest}」不是版本号（形如 v1.0.5），无法比较大小` };
+  }
 
   const hasUpdate = compareVersion(latest, current) > 0;
   /* 显示用版本号：去掉 tag 里可能自带的 v，避免拼出「vv0.27.0」 */
@@ -384,6 +421,9 @@ async function check(p = {}) {
   let reason = '';
   if (!hasUpdate) {
     reason = `已是最新版本（v${current}）`;
+  } else if (noAssetNote) {
+    /* 有新版本但没传文件：明确说清楚，而不是假装「已是最新」 */
+    reason = `发现新版本 v${latestLabel}（当前 v${current}）：${noAssetNote}`;
   } else if (source.mode === 'notify') {
     reason = `发现新版本 v${latestLabel}（当前 v${current}），点「下载更新」获取`;
   } else {
@@ -397,8 +437,8 @@ async function check(p = {}) {
     notes: notes.slice(0, 4000),
     pubDate,
     isSecurity,
-    packageUrl: String(asset.browser_download_url || ''),
-    packageName: String(asset.name || ''),
+    packageUrl: asset ? String(asset.browser_download_url || '') : '',
+    packageName: asset ? String(asset.name || '') : '',
     assetKind,
     sha256,
     size,

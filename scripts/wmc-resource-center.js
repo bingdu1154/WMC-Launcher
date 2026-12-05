@@ -814,12 +814,22 @@ export function mountResourceCenter(host, options = {}) {
         byLoader.get(ld).push(v);
       }
       if (byLoader.size <= 1) {
+        const onlyLoader = byLoader.size === 1 ? [...byLoader.keys()][0] : '';
         renderGroups.push({
           gameVersion: g.gameVersion,
+          /* ★ 第 194 轮（用户截图：所有版本分组同时展开）
+             ------------------------------------------------------------------
+             单加载器分支以前**没有 key 字段**，于是 group.key === undefined。
+             而折叠判断是 state.expandedGroups.has(group.key)，
+             只要集合里出现过一次 undefined（默认展开时 first.key 也是 undefined），
+             has(undefined) 对所有无 key 的分组都为 true → 全部一起展开。
+
+             修法：这一支也必须给唯一 key。 */
+          key: g.gameVersion + '|' + (onlyLoader || ''),
           count: Number(g.count) || (g.versions || []).length,
           versions: g.versions || [],
           isSnapshot: g.isSnapshot,
-          loaderLabel: byLoader.size === 1 ? [...byLoader.keys()][0] : '',
+          loaderLabel: onlyLoader,
         });
       } else {
         /* 多的加载器排前面（按版本数量降序），保证 Fabric/NeoForge 这种主要的先显示 */
@@ -852,7 +862,7 @@ export function mountResourceCenter(host, options = {}) {
     /* 应用一次性默认展开：只开该游戏版本的第一个子组 */
     if (state.autoExpandGv) {
       const first = renderGroups.find((g) => g.gameVersion === state.autoExpandGv);
-      if (first) state.expandedGroups.add(first.key);
+      if (first && first.key) state.expandedGroups.add(first.key);
       state.autoExpandGv = '';
     }
 
@@ -884,6 +894,8 @@ export function mountResourceCenter(host, options = {}) {
         /* [第 179 轮] 改成「手风琴」：同时只展开一个加载器子组。
            用户反馈「按了一个却全部打开了」——除了种子机制，
            多个子组同时保持展开也会让人以为全开了。 */
+        /* 防御：没有 key 的分组不允许进集合，否则 has(undefined) 会让全部展开 */
+        if (!group.key) return;
         if (state.expandedGroups.has(group.key)) {
           state.expandedGroups.delete(group.key);
         } else {

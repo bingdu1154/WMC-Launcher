@@ -194,6 +194,26 @@ export function createShell(root, options = {}) {
     if (hooks.titleCn) hooks.titleCn.textContent = titleKey ? t(titleKey) : meta.cn;
 
     hooks.pageHost.replaceChildren();
+    /* ★ 第 192 轮（用户要求）：每次切页都播一次进入动画。
+       先摘掉类、强制重排，再挂上 —— 否则同一个元素上的 animation
+       不会重新播放（浏览器认为它已经在播了）。 */
+    hooks.pageHost.classList.remove('wmc-pageIn');
+    void hooks.pageHost.offsetWidth;
+    hooks.pageHost.classList.add('wmc-pageIn');
+
+    /* ★ 第 202 轮（用户要求）：列表逐条弹出。
+       页面里列表容器类名不统一（sv__list / rc__grid / inst__list …），
+       这里统一给「名字里带 __list 或 __grid 的容器」挂 .wmc-stagger。
+       先摘再挂 + 强制重排，保证每次进页都重新播一遍。 */
+    requestAnimationFrame(() => {
+      hooks.pageHost.querySelectorAll('[class*="__list"], [class*="__grid"]').forEach((node) => {
+        /* 只处理有直接子元素的容器，空列表不用动 */
+        if (!node.firstElementChild) return;
+        node.classList.remove('wmc-stagger');
+        void node.offsetWidth;
+        node.classList.add('wmc-stagger');
+      });
+    });
     if (pages.has(id)) {
       const result = pages.get(id)(hooks.pageHost, api, currentParams);
       currentHandle = typeof result === 'function' ? result : (result?.destroy ?? null);

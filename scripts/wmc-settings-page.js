@@ -19,7 +19,8 @@ import { el, on } from './wmc-dom.js';
 import { createSelect } from './wmc-custom-select.js';
 import { t, getLocale, setLocale, onLocaleChange, AVAILABLE_LOCALES } from './i18n.js';
 import { toastErr, toastOk } from './wmc-toast.js';
-import { readPrefs, writePrefs, applyPrefs, DEFAULT_PREFS, ACCENTS, systemPrefersDark } from './wmc-prefs.js';
+import { readPrefs, writePrefs, applyPrefs, DEFAULT_PREFS, ACCENTS, systemPrefersDark, accentFromHex } from './wmc-prefs.js';
+import { PANO_THEMES } from './wmc-panorama.js';
 
 /* 偏好的读写与套用都搬到了 ./wmc-prefs.js（零依赖，避免循环导入）。
    这里只做 re-export，保持老的 import 路径仍然可用。 */
@@ -571,6 +572,48 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     render();
   };
 
+
+  /**
+   * 主题外观：卡片式（黑色 / 白色 / 跟随系统 / 自定义）
+   * ---------------------------------------------------------------
+   * 每张卡三个圆点，跟截图一致：
+   *   圆点① = 侧栏底色  圆点② = 主面板底色  圆点③ = 文字色
+   * 「跟随系统」的中间点做成半黑半白，表示跟着系统走。
+   */
+  function themeCards(value, onChange, accentColor) {
+    const DARK = { rail: '#2A2C2B', panel: '#3A3D3C', ink: '#EFEDE6' };
+    const LIGHT = { rail: '#F2F0EA', panel: '#FFFFFF', ink: '#23201C' };
+    const items = [
+      { value: 'dark', label: t('settings.themeCardDark') || t('settings.themeDark'), dots: [DARK.rail, DARK.panel, DARK.ink], kind: 'solid' },
+      { value: 'light', label: t('settings.themeCardLight') || t('settings.themeLight'), dots: [LIGHT.rail, LIGHT.panel, LIGHT.ink], kind: 'solid' },
+      { value: 'auto', label: t('settings.themeAuto'), dots: ['#FFFFFF', 'split', '#3A3D3C'], kind: 'split' },
+      { value: 'custom', label: t('settings.themeCustom') || '自定义', dots: [accentColor || '#3D6B4F', '#C9CCC6', '#8B8F8A'], kind: 'solid' },
+    ];
+
+    const box = el('div', { class: 'wmc-themeCards', attrs: { role: 'radiogroup', 'aria-label': t('settings.theme') } });
+
+    for (const item of items) {
+      const active = String(item.value) === String(value);
+      const card = el('button', {
+        class: 'wmc-themeCard' + (active ? ' is-active' : ''),
+        attrs: { type: 'button', role: 'radio', 'aria-checked': active ? 'true' : 'false' },
+      });
+
+      const dots = el('div', { class: 'wmc-themeCard__dots' });
+      for (const d of item.dots) {
+        dots.append(el('span', {
+          class: 'wmc-themeCard__dot' + (d === 'split' ? ' is-split' : ''),
+          style: d === 'split' ? {} : { background: d },
+        }));
+      }
+
+      card.append(dots, el('div', { class: 'wmc-themeCard__label', text: item.label }));
+      cleanups.push(on(card, 'click', () => onChange(item.value)));
+      box.append(card);
+    }
+    return box;
+  }
+
   function render() {
     const prefs = readPrefs();
     /* 每次重绘前把上一次的事件监听全部解绑，避免叠加 */
@@ -590,14 +633,83 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     cleanups.push(() => langSel.destroy?.());
 
     /* ---- 主题 ---- */
-    const themeSeg = segmented([
-      { value: 'light', label: t('settings.themeLight') },
-      { value: 'dark', label: t('settings.themeDark') },
-      { value: 'auto', label: t('settings.themeAuto') },
-    ], prefs.theme, (v) => set({ theme: v }), t('settings.theme'));
+    const accentNow = (ACCENTS.find((a) => a.value === String(prefs.accent || '')) || ACCENTS[0]);
+    const themeSeg = themeCards(
+      prefs.theme,
+      (v) => {
+        set({ theme: v });
+        /* 选「自定义」→ 立刻展开取色器；选其它 → 收起 */
+        customRow.hidden = v !== 'custom';
+      },
+      accentNow.color,
+    );
+
+    /* ---- 自定义主题色（只在「自定义」卡片选中时出现） ----
+       [第 184 轮] 用户指出的就是这里：选「自定义」本身没有意义，
+       真正要做的是**挑一个颜色当主题色**。所以选中后立刻展开取色器。 */
+    const customRow = el('div', { class: 'wmc-set__customColor' });
+    const bgNow = /^#[0-9a-fA-F]{6}$/.test(String(prefs.customBg || '')) ? prefs.customBg : '#FCFBF8';
+    const colorInput = el('input', {
+      class: 'wmc-set__colorInput',
+      attrs: { type: 'color', 'aria-label': '自定义背景色' },
+    });
+    /* el() 不支持 input value，单独设 */
+    colorInput.value = bgNow;
+
+    const colorText = el('div', {
+      class: 'wmc-set__colorText',
+      text: '选一个颜色作为整片背景：窗口底色、面板底色都会跟着变，文字会自动换成深色或浅色。按钮颜色请用下面的「主题色」。',
+    });
+    const colorVal = el('code', { class: 'wmc-set__colorVal', text: colorInput.value.toUpperCase() });
+
+    /* 拖动取色器时**不能整页重绘** —— render() 会把 input 换掉，
+       原生取色面板立刻关闭，颜色根本拖不动。
+       所以这里只写偏好 + 套用样式，不重建页面。 */
+    cleanups.push(on(colorInput, 'input', () => {
+      const hex = String(colorInput.value || '').toLowerCase();
+      colorVal.textContent = hex.toUpperCase();
+      /* 自定义模式：这个颜色是**背景**，不是按钮色 */
+      writePrefs({ ...readPrefs(), customBg: hex, theme: 'custom' });
+      applyPrefs();
+    }));
+    /* 松手后再重绘一次，把卡片上的圆点同步成新颜色 */
+    cleanups.push(on(colorInput, 'change', () => {
+      render();
+    }));
+
+    customRow.append(
+      el('div', { class: 'wmc-set__customColorRow' }, [colorInput, colorVal]),
+      colorText,
+    );
+    customRow.hidden = prefs.theme !== 'custom';
 
     /* ---- 主色 ---- */
     const accentBox = el('div', { class: 'wmc-set__accents' });
+
+    /* ★ 第 188 轮（用户要求）：主题色的**第一个色块**就是自定义取色器。
+       不再单独占一块，也不要「使用浅色背景」开关。 */
+    const customAccentHex = /^#[0-9a-fA-F]{6}$/.test(String(prefs.accent || '')) ? String(prefs.accent) : '';
+    const customPick = el('label', {
+      class: 'wmc-set__accent wmc-set__accent--custom' + (customAccentHex ? ' is-active' : ''),
+      attrs: { title: '自定义主题色', 'aria-label': '自定义主题色' },
+    });
+    customPick.style.setProperty('--dot', customAccentHex || '#8B8F8A');
+    const customAccentInput = el('input', {
+      class: 'wmc-set__accentInput',
+      attrs: { type: 'color', 'aria-label': '自定义主题色' },
+    });
+    customAccentInput.value = customAccentHex || '#3D6B4F';
+    cleanups.push(on(customAccentInput, 'input', () => {
+      const hex = String(customAccentInput.value || '').toLowerCase();
+      customPick.style.setProperty('--dot', hex);
+      customPick.classList.add('is-active');
+      writePrefs({ ...readPrefs(), accent: hex });
+      applyPrefs();
+    }));
+    cleanups.push(on(customAccentInput, 'change', () => render()));
+    customPick.append(customAccentInput);
+    accentBox.append(customPick);
+
     for (const a of ACCENTS) {
       const active = String(prefs.accent || '') === a.value;
       const btn = el('button', {
@@ -605,7 +717,10 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         attrs: { type: 'button', title: a.label, 'aria-label': a.label },
       });
       btn.style.setProperty('--dot', a.color);
-      cleanups.push(on(btn, 'click', () => set({ accent: a.value })));
+      cleanups.push(on(btn, 'click', () => {
+        set({ accent: a.value });
+        customPick.classList.remove('is-active');
+      }));
       accentBox.append(btn);
     }
     const accentName = el('span', {
@@ -613,6 +728,208 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       text: (ACCENTS.find((a) => a.value === String(prefs.accent || '')) || ACCENTS[0]).label,
     });
     const accentWrap = el('div', { class: 'wmc-set__accentWrap' }, [accentBox, accentName]);
+
+    /* ══════════════════════════════════════════════════════════════════
+       ★ 第 187 轮（用户给的参考图）：自定义主题色 = 一排色点 + 十六进制值
+       不用系统取色板——那种小窗口在小尺寸里根本拖不准。
+       ══════════════════════════════════════════════════════════════════ */
+    /* ══════════════════════════════════════════════════════════════════════
+       ★ 第 196 轮（用户要求）：背景
+       无背景 / MC 全景 / 自定义图片 / 自定义视频
+       视频**原样播放不转码**，清晰度和原文件一致。
+       ══════════════════════════════════════════════════════════════════════ */
+    const BG_KINDS = [
+      { value: 'none', label: '无背景' },
+      { value: 'panorama', label: 'MC 全景' },
+      { value: 'image', label: '自定义图片' },
+      { value: 'video', label: '自定义视频' },
+    ];
+    const bgBox = el('div', { class: 'wmc-set__bgKinds' });
+    const bgHint = el('div', { class: 'wmc-set__bgHint' });
+    const bgPick = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '选择文件…' });
+    const bgFile = el('div', { class: 'wmc-set__bgFile' });
+    const bgDim = el('input', {
+      class: 'wmc-set__bgDim',
+      attrs: { type: 'range', min: '0', max: '0.8', step: '0.02', 'aria-label': '背景压暗' },
+    });
+    const bgDimVal = el('span', { class: 'wmc-set__bgDimVal' });
+
+    /* ★ 第 200 轮：这个崩溃是 TDZ —— refreshBgUi 里引用了下面才声明的
+       soundChk / gamePanoRow，函数一调用就 ReferenceError，设置页整页打不开。
+       解决：先用 let 声明（此时已是 undefined，可安全读），后面再赋值。 */
+    let soundChk = null;
+    let soundRow = null;
+    let gamePanoChk = null;
+    let gamePanoRow = null;
+
+    const refreshBgUi = () => {
+      const cur = readPrefs();
+      for (const btn of bgBox.querySelectorAll('.wmc-set__bgKind')) {
+        btn.classList.toggle('is-active', btn.dataset.kind === cur.bgKind);
+      }
+      const kind = cur.bgKind;
+      const needFile = kind === 'image' || kind === 'video';
+      bgPick.hidden = !needFile;
+      bgPick.textContent = kind === 'video' ? '选择视频…' : '选择图片…';
+      const file = kind === 'video' ? cur.bgVideo : (kind === 'image' ? cur.bgImage : '');
+      bgFile.textContent = file ? ('当前：' + file.split(/[\\/]/).pop()) : (needFile ? '还没有选择文件' : '');
+      bgDim.value = String(cur.bgDim ?? 0.34);
+      bgDimVal.textContent = Math.round(Number(cur.bgDim ?? 0.34) * 100) + '%';
+      if (soundChk) soundChk.checked = Number(cur.bgVolume ?? 0) > 0;
+      if (soundRow) soundRow.hidden = kind !== 'video';
+      if (panoWrap) panoWrap.hidden = kind !== 'panorama';
+      bgHint.textContent = kind === 'panorama'
+        ? '启动器自带 9 套全景：用方块贴图实时合成六面，可调转速、可跟随鼠标。'
+        : (kind === 'video'
+          ? '视频原样播放，不转码、不压缩，清晰度和原文件一致。'
+          : (kind === 'image' ? '图片按「铺满裁切」显示，不会拉伸变形。' : '纯色/纹理背景，最省性能。'));
+    };
+
+    for (const k of BG_KINDS) {
+      const btn = el('button', {
+        class: 'wmc-set__bgKind',
+        attrs: { type: 'button', 'data-kind': k.value },
+        text: k.label,
+      });
+      btn.addEventListener('click', () => {
+        writePrefs({ ...readPrefs(), bgKind: k.value });
+        applyPrefs();
+        refreshBgUi();
+        /* 背景层订阅了偏好变化，会自动重绘 */
+      });
+      bgBox.append(btn);
+    }
+
+    bgPick.addEventListener('click', async () => {
+      const cur = readPrefs();
+      const kind = cur.bgKind === 'video' ? 'video' : 'image';
+      try {
+        /* 用 updBridge（window.wmc 本体），不是那个裁剪过的 api.bridge ——
+           上一版这里写成了 bridge，直接 ReferenceError: bridge is not defined。 */
+        const api2 = updBridge.background;
+        if (!api2 || typeof api2.pick !== 'function') {
+          toastErr('选择失败', '当前环境没有暴露 background.pick（window.wmc.background）');
+          return;
+        }
+        const r = await api2.pick(kind);
+        if (!r || !r.ok) return;
+        const patch = kind === 'video' ? { bgVideo: r.path } : { bgImage: r.path };
+        writePrefs({ ...readPrefs(), ...patch });
+        refreshBgUi();
+        toastOk('已设置背景', r.name || '');
+      } catch (e) {
+        toastErr('选择失败', String(e?.message || e));
+      }
+    });
+
+    bgDim.addEventListener('input', () => {
+      const v = Number(bgDim.value);
+      bgDimVal.textContent = Math.round(v * 100) + '%';
+      writePrefs({ ...readPrefs(), bgDim: v });
+      document.getElementById('wmc-bgLayer')?.style.setProperty('--wmc-bg-dim', String(v));
+    });
+
+    /* 注意：这里不能立刻调 refreshBgUi —— 它内部引用 panoWrap，
+       而 panoWrap 在下面才声明，会触发 TDZ（ReferenceError）导致整页白屏。
+       等全景块建好之后再调。 */
+    cleanups.push(onLocaleChange(() => refreshBgUi()));
+
+    /* ---- 全景主题（图 2）：主题网格 + 转速 + 跟随鼠标 ---- */
+    const panoWrap = el('div', { class: 'wmc-set__pano' });
+    const panoGrid = el('div', { class: 'wmc-set__panoGrid' });
+    const panoSpeed = el('input', {
+      class: 'wmc-set__panoSpeed',
+      attrs: { type: 'range', min: '1', max: '10', step: '1', 'aria-label': '全景转速' },
+    });
+    const panoSpeedVal = el('span', { class: 'wmc-set__panoSpeedVal' });
+    const panoFollow = el('input', { class: 'wmc-set__panoFollowChk', attrs: { type: 'checkbox' } });
+
+    const refreshPanoUi = () => {
+      const cur = readPrefs();
+      for (const btn of panoGrid.querySelectorAll('.wmc-set__panoTheme')) {
+        btn.classList.toggle('is-active', btn.dataset.theme === cur.panoTheme);
+      }
+      panoSpeed.value = String(cur.panoSpeed ?? 5);
+      panoSpeedVal.textContent = String(cur.panoSpeed ?? 5);
+      panoFollow.checked = cur.panoFollow !== false;
+      if (gamePanoChk) gamePanoChk.checked = cur.panoUseGame !== false;
+    };
+
+    for (const t of PANO_THEMES) {
+      const btn = el('button', {
+        class: 'wmc-set__panoTheme',
+        attrs: { type: 'button', 'data-theme': t.id },
+        text: t.label,
+      });
+      btn.addEventListener('click', () => {
+        writePrefs({ ...readPrefs(), bgKind: 'panorama', panoTheme: t.id });
+        applyPrefs();
+        refreshPanoUi();
+      });
+      panoGrid.append(btn);
+    }
+
+    panoSpeed.addEventListener('input', () => {
+      const v = Number(panoSpeed.value);
+      panoSpeedVal.textContent = String(v);
+      writePrefs({ ...readPrefs(), panoSpeed: v });
+    });
+
+    panoFollow.addEventListener('change', () => {
+      writePrefs({ ...readPrefs(), panoFollow: panoFollow.checked });
+    });
+
+    panoWrap.append(
+      el('div', { class: 'wmc-set__panoLabel', text: '自备主题（游戏全景读不到时的备选）' }),
+      panoGrid,
+      el('div', { class: 'wmc-set__panoRow' }, [
+        el('span', { class: 'wmc-set__panoRowLabel', text: '转速' }),
+        panoSpeed,
+        panoSpeedVal,
+      ]),
+      el('label', { class: 'wmc-set__panoRow wmc-set__panoRow--chk' }, [
+        panoFollow,
+        el('span', { text: '跟随鼠标' }),
+      ]),
+    );
+    refreshPanoUi();
+    refreshBgUi();   /* 全景块已就绪，现在可以安全地刷新整个背景 UI */
+
+    /* 视频声音开关：默认静音，勾上才出声（用户要求视频要能有声音） */
+    soundChk = el('input', { class: 'wmc-set__bgSound', attrs: { type: 'checkbox' } });
+    soundRow = el('label', { class: 'wmc-set__bgSoundRow' }, [
+      soundChk,
+      el('span', { text: '播放视频声音' }),
+    ]);
+    soundChk.addEventListener('change', () => {
+      writePrefs({ ...readPrefs(), bgVolume: soundChk.checked ? 0.6 : 0 });
+    });
+
+    /* 全景来源开关：默认用游戏自带的全景 */
+    gamePanoChk = el('input', { class: 'wmc-set__panoGame', attrs: { type: 'checkbox' } });
+    gamePanoRow = el('label', { class: 'wmc-set__panoRow wmc-set__panoRow--chk' }, [
+      gamePanoChk,
+      el('span', { text: '使用游戏内置全景（版本 jar 里那张）' }),
+    ]);
+    gamePanoChk.addEventListener('change', () => {
+      writePrefs({ ...readPrefs(), panoUseGame: gamePanoChk.checked });
+    });
+    /* 必须在 gamePanoRow 建好之后才插入（之前写在前面的 append 里，
+       那时它还是 null，结果整行没进 DOM）。 */
+    panoWrap.prepend(gamePanoRow);
+
+    const bgBlock = el('div', { class: 'wmc-set__bg' }, [
+      bgBox,
+      el('div', { class: 'wmc-set__bgRow' }, [bgPick, bgFile]),
+      soundRow,
+      el('div', { class: 'wmc-set__bgDimRow' }, [
+        el('span', { class: 'wmc-set__bgDimLabel', text: '压暗' }),
+        bgDim,
+        bgDimVal,
+      ]),
+      panoWrap,
+      bgHint,
+    ]);
 
     /* ---- 面板材质 ---- */
     const matSeg = segmented([
@@ -664,12 +981,14 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       section(t('settings.appearance'), [
         row(t('settings.language'), langSel.element, t('settings.languageHint')),
         row(t('settings.theme'), themeSeg, prefs.theme === 'auto' ? t('settings.themeHint') : null),
+        customRow,
         row(t('settings.accent'), accentWrap, t('settings.accentHint')),
         row(t('settings.material'), matSeg),
         row(t('settings.radius'), radiusSeg),
         row(t('settings.density'), densitySeg),
         row(t('settings.fontScale'), fontSeg),
         row(t('settings.motion'), motionSeg, t('settings.motionHint')),
+        bgBlock,
         el('div', { class: 'wmc-set__actions' }, [resetBtn]),
       ], t('settings.personalHint')),
       section(t('settings.about'), [

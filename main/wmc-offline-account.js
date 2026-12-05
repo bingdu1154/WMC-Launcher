@@ -299,7 +299,10 @@ async function resolveOfflineSkin(userDataDir, slotRecord) {
     if (premium?.skinUrl) {
       return {
         skinUrl: premium.skinUrl,
-        capeUrl: premium.capeUrl,
+        /* [第 181 轮] 用户指出：离线账号不该有披风。
+           披风是正版账号的资产，离线号即使名字撞上某个正版玩家，
+           也不该把别人的披风贴到自己身上。这里只取皮肤，披风一律不给。 */
+        capeUrl: null,
         skinVariant: premium.skinVariant,
         source: 'mojang',
       };

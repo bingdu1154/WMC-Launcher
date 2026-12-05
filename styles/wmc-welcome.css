@@ -1,0 +1,171 @@
+/* =============================================================================
+   WMC · 首次启动欢迎页
+   -----------------------------------------------------------------------------
+   风格跟主界面一致：纸白底、石板绿强调、一道细线分隔，不用大面积阴影。
+   ========================================================================== */
+
+.wmc-welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.wmc-welcome.is-open { opacity: 1; }
+
+.wmc-welcome__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 22, 19, 0.44);
+  backdrop-filter: blur(3px);
+}
+
+.wmc-welcome__panel {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  padding: 26px 30px 20px;
+  background: var(--wmc-paper, #FCFBF8);
+  border: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+  border-radius: 16px;
+  box-shadow: 0 24px 56px rgba(20, 18, 14, 0.22);
+  transform: translateY(6px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wmc-welcome.is-open .wmc-welcome__panel { transform: translateY(0); }
+
+/* 品牌行 */
+.wmc-welcome__brand { display: flex; align-items: baseline; gap: 12px; }
+
+.wmc-welcome__mark {
+  font-family: var(--wmc-font-display, 'Sora', system-ui, sans-serif);
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  color: var(--wmc-ink, #23201C);
+}
+
+.wmc-welcome__sub {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46));
+}
+
+/* 标签页 */
+.wmc-welcome__tabs {
+  display: flex;
+  gap: 6px;
+  margin: 18px 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+}
+
+.wmc-welcome__tab {
+  padding: 6px 14px;
+  font-size: 12.5px;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.66));
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.wmc-welcome__tab:hover { background: rgba(35, 32, 28, 0.04); }
+
+.wmc-welcome__tab.is-on {
+  color: var(--wmc-jade-deep, #2F5741);
+  background: var(--wmc-jade-soft, rgba(61, 107, 79, 0.10));
+  border-color: var(--wmc-jade-line, rgba(61, 107, 79, 0.34));
+  font-weight: 600;
+}
+
+/* 正文 */
+.wmc-welcome__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.wmc-welcome__p {
+  font-size: 13.5px;
+  line-height: 1.95;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72));
+}
+
+.wmc-welcome__p + .wmc-welcome__p { margin-top: 2px; }
+
+/* 原则列表 */
+.wmc-welcome__rule {
+  padding: 11px 0;
+  border-bottom: 1px dashed var(--wmc-line, rgba(35, 32, 28, 0.10));
+}
+
+.wmc-welcome__rule:last-of-type { border-bottom: 0; }
+
+.wmc-welcome__ruleTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--wmc-jade-deep, #2F5741);
+}
+
+.wmc-welcome__ruleTitle::before {
+  content: '';
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--wmc-jade, #3D6B4F);
+}
+
+.wmc-welcome__ruleBody {
+  margin-top: 5px;
+  padding-left: 11px;
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.66));
+}
+
+.wmc-welcome__foot {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46));
+}
+
+/* 底部 */
+.wmc-welcome__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+}
+
+.wmc-welcome__btn {
+  min-width: 132px;
+  height: 38px;
+  padding: 0 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #FBFAF6;
+  background: var(--wmc-jade, #3D6B4F);
+  border: 1px solid var(--wmc-jade-deep, #2F5741);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.wmc-welcome__btn:hover { background: var(--wmc-jade-deep, #2F5741); }
+.wmc-welcome__btn:active { transform: translateY(1px); }

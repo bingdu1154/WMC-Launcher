@@ -10,7 +10,7 @@
          *.minecraft.net / *.mojang.com 相关的 CDN 兜底
        img-src 只是「加载图片」，不执行脚本、不泄露任何数据，放宽它是安全的。 -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://textures.minecraft.net https://textures.minecraft.net http://*.minecraft.net https://*.minecraft.net http://*.mojang.com https://*.mojang.com https://cdn.modrinth.com https://*.modrinth.com https://media.forgecdn.net https://*.forgecdn.net https://edge.forgecdn.net https://raw.githubusercontent.com; font-src 'self' data:; connect-src 'none'" />
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob: http://textures.minecraft.net https://textures.minecraft.net http://*.minecraft.net https://*.minecraft.net http://*.mojang.com https://*.mojang.com https://cdn.modrinth.com https://*.modrinth.com https://media.forgecdn.net https://*.forgecdn.net https://edge.forgecdn.net https://raw.githubusercontent.com; font-src 'self' data:; media-src 'self' file: blob:; connect-src 'none'" />
   <title>WMC · 首页</title>
   <!-- 交付的样式（顺序：令牌 → 通用组件 → 外壳 → 首页 → 复用下载中心的卡片/下拉） -->
   <link rel="stylesheet" href="styles/wmc-tokens.css" />
@@ -32,10 +32,12 @@
   <!-- 版本设置里的资源子页（第 111 轮） -->
   <link rel="stylesheet" href="styles/wmc-instance-res-panes.css" />
   <!-- 启动器设置页（第 115 轮：语言包 + 个性化） -->
-  <link rel="stylesheet" href="styles/wmc-settings-page.css" />
+  <link rel="stylesheet" href="styles/wmc-settings-page.css?v=2" />
   <link rel="stylesheet" href="styles/wmc-multiplayer.css" />
   <link rel="stylesheet" href="styles/wmc-feedback.css" />
   <link rel="stylesheet" href="styles/wmc-update-notes.css" />
+  <link rel="stylesheet" href="styles/wmc-welcome.css" />
+  <link rel="stylesheet" href="styles/wmc-background.css" />
   <!-- Java 与运行环境页 -->
   <link rel="stylesheet" href="styles/wmc-runtime-panel.css" />
   <!-- 账户中心页 -->

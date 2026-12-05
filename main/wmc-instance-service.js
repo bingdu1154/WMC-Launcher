@@ -644,7 +644,18 @@ async function launchInstance(params = {}) {
      隔离后：saves / mods / config / options.txt / servers.dat / logs / crash-reports
      以及 Fabric/Forge 缓存全部落在实例目录内，公共 .minecraft 零污染。 */
   const isoMarker = readJsonSafe(path.join(dir, 'wmc-isolation.json'));
-  const isolated = isoMarker ? isoMarker.isolated !== false : params.isolation === true;
+  /* ★ 第 193 轮（用户实测：从存档管理直接启动，游戏报「无法找到具有指定标识符的世界」）
+     -----------------------------------------------------------------------
+     原来标记优先：wmc-isolation.json 写 isolated:false 时，就算调用方传
+     isolation:true 也会被忽略 → --gameDir 指到公共目录，而存档在
+     versions/<实例>/saves/ 下 → MC 找不到世界。
+
+     「从某个存档启动」这个场景下，世界的位置是**确定的**：
+     它就在 versions/<实例>/saves/<目录名>。所以这条路径允许强制隔离，
+     优先级高于标记文件。普通启动仍然以标记为准，行为不变。 */
+  const isolated = params.forceIsolation === true
+    ? true
+    : (isoMarker ? isoMarker.isolated !== false : params.isolation === true);
   const instanceGameDir = isolated ? dir : gameDir;
   const PLAYER_DIRS = ['mods', 'resourcepacks', 'shaderpacks', 'saves', 'config', 'logs', 'crash-reports', 'screenshots'];
   if (isolated) {
@@ -1504,12 +1515,22 @@ async function launchInstance(params = {}) {
     instanceId: id,
   });
   if (!cacheEnsure.ok) {
+    /* ★ 第 185 轮：这里以前不管什么错都劝人「移出 C 盘 / 关杀毒」。
+       用户实测的 ENOTDIR 根本不是权限问题 —— 是缓存路径被算进了
+       resourcespp.asar（一个文件），根本建不了目录。
+       现在按错误类型分开说，别再指错方向。 */
+    const errText = String(cacheEnsure.error || '');
+    const isPathBug = /ENOTDIR|ENOENT|app\.asar|\.asar/i.test(errText);
     return {
       started: false,
-      code: 'CACHE_NOT_WRITABLE',
+      code: isPathBug ? 'CACHE_PATH_INVALID' : 'CACHE_NOT_WRITABLE',
       reason: `无法在启动器目录内创建缓存文件夹：${cacheEnsure.error}`,
-      hint: '请把启动器文件夹移出 C 盘系统目录（Program Files / Windows / 用户目录根部），'
-        + '或关闭杀毒软件的实时保护后重试。建议放在 D 盘或 E 盘的普通文件夹里。',
+      hint: isPathBug
+        ? '这不是权限问题，也不是杀毒拦截：启动器把缓存目录算到了 app.asar 里面，'
+          + '而 asar 是个文件，不是文件夹。这是启动器自身的 bug，请把这段报错反馈给作者；'
+          + '临时绕过办法：把启动器放到 D 盘或 E 盘再试一次。'
+        : '请把启动器文件夹移出 C 盘系统目录（Program Files / Windows / 用户目录根部），'
+          + '或关闭杀毒软件的实时保护后重试。建议放在 D 盘或 E 盘的普通文件夹里。',
       cacheDir: cacheEnsure.root,
       logPath: '',
       missing: [],

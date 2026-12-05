@@ -1,0 +1,186 @@
+/* =============================================================================
+   WMC · 背景层 + 导航半透明（第 196 轮）
+   -----------------------------------------------------------------------------
+   启用背景时：
+     · 背景层铺满窗口，垫在 .wmc-app 下面
+     · 按 --wmc-bg-dim 压暗，保证前景文字可读
+     · 左侧导航、顶栏变半透明（带模糊），背景能透出来
+   ========================================================================== */
+
+.wmc-bgLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+  transition: opacity 240ms ease;
+}
+
+.wmc-bgLayer.is-off { opacity: 0; }
+
+/* 图片 / 视频统一「铺满裁切」，不拉伸变形 */
+.wmc-bgLayer__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+/* 压暗层：保证任何背景上前景都看得清 */
+.wmc-bgLayer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 12, var(--wmc-bg-dim, 0.34));
+  pointer-events: none;
+}
+
+/* 没有素材时的提示 */
+.wmc-bgLayer--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1B1C1A, #23201C);
+}
+
+.wmc-bgLayer__hint {
+  max-width: 460px;
+  padding: 14px 18px;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+  color: rgba(242, 239, 232, 0.72);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+}
+
+/* ---------------------------------------------------------------- MC 全景 */
+/* 一个会慢慢转的 3D 立方体，和 MC 标题界面同一套贴图 */
+.wmc-bgLayer--pano { perspective: 900px; }
+
+.wmc-pano {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+}
+
+.wmc-pano__cube {
+  position: relative;
+  width: 1600px;
+  height: 1600px;
+  transform-style: preserve-3d;
+  animation: wmcPanoSpin 60s linear infinite;
+}
+
+@keyframes wmcPanoSpin {
+  from { transform: rotateX(0deg) rotateY(0deg); }
+  to   { transform: rotateX(0deg) rotateY(360deg); }
+}
+
+.wmc-pano__face {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  /* ★ 关键：全景是站在立方体**内部**往外看，
+     设 backface-visibility: hidden 会把内侧剔除 → 只能看到灰底。
+     必须保留背面可见。 */
+  backface-visibility: visible;
+}
+
+/* 立方体六面：前/右/后/左 各转 90°，上/下 翻 90° */
+.wmc-pano__face--front  { transform: translateZ(800px); }
+.wmc-pano__face--right  { transform: rotateY(90deg) translateZ(800px); }
+.wmc-pano__face--back   { transform: rotateY(180deg) translateZ(800px); }
+.wmc-pano__face--left   { transform: rotateY(-90deg) translateZ(800px); }
+.wmc-pano__face--top    { transform: rotateX(90deg) translateZ(800px); }
+.wmc-pano__face--bottom { transform: rotateX(-90deg) translateZ(800px); }
+
+/* ------------------------------------------------- 有背景时：导航/顶栏半透明 */
+.wmc-scope.has-bg .wmc-app__nav {
+  background: linear-gradient(180deg,
+    rgba(39, 44, 48, 0.62),
+    rgba(30, 34, 37, 0.52)) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+.wmc-scope.has-bg .wmc-topbar {
+  background: rgba(252, 251, 248, 0.72) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* 深色主题下顶栏用深底，否则白得刺眼 */
+.wmc-scope.has-bg.is-dark .wmc-topbar {
+  background: rgba(24, 26, 25, 0.66) !important;
+}
+
+/* 内容页本身也要透出来一点，否则背景只在边缘可见 */
+.wmc-scope.has-bg .wmc-page {
+  background: transparent !important;
+}
+
+/* 内容区容器本身也要透，否则背景只在最外层可见 */
+.wmc-scope.has-bg .wmc-page__inner { background: transparent; }
+
+/* ★ 第 204 轮（用户反馈「动画不流畅」）：
+   面板**不再**各自做 backdrop-filter —— 一屏十几个面板，每个都要重新采样背景，
+   GPU 压力直接压垮滚动和动画。改成只用半透明底色，模糊只留给导航和顶栏。 */
+.wmc-scope.has-bg .wmc-panel,
+.wmc-scope.has-bg .wmc-card,
+.wmc-scope.has-bg .wmc-set__section {
+  background: color-mix(in srgb, var(--wmc-paper) 86%, transparent);
+}
+
+/* 背景层加合成提示，避免每帧重新计算 */
+.wmc-bgLayer { will-change: transform; contain: paint; }
+
+/* 关掉动效时，全景也别转 */
+.wmc-scope.is-no-motion .wmc-pano__cube { animation: none; }
+
+/* =============================================================================
+   有背景时：分页条/工具条不要变成一块生硬的白条
+   -----------------------------------------------------------------------------
+   用户截图（第 198 轮）指出：资源中心分页条压在背景上非常突兀。
+   改法：半透明 + 模糊，和页面融在一起；启用背景时才生效，无背景保持原样。
+   ========================================================================== */
+
+.wmc-scope.has-bg .wmc-rc__pager {
+  background: color-mix(in srgb, var(--wmc-paper) 55%, transparent) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 分页按钮本身也要跟着透一点，否则一堆实心小方块 */
+.wmc-scope.has-bg .wmc-rc__page {
+  background: color-mix(in srgb, var(--wmc-paper) 55%, transparent) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.wmc-scope.has-bg .wmc-rc__page.is-active {
+  background: var(--wmc-jade) !important;
+}
+
+/* 列表最后一行和分页条之间不要留白缝 */
+.wmc-scope.has-bg .wmc-rc__list { padding-bottom: 0; }
+
+/* WebGL 全景画布：铺满、无边框 */
+.wmc-panoGL {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}

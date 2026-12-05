@@ -399,22 +399,35 @@
   }
 
   /* 披风预览（贴在账号卡右侧） */
+  /* [第 181 轮] 用户指出「披风预览不对」。
+     原来把 64×32 的整张贴图按原尺寸塞进 26×38 的框，
+     只能看到贴图左上角一小片，根本不是披风的样子。
+     披风贴图里，披风的正面在 (0,0) 起的 10×16 像素。
+     这里放大 2.6 倍铺满框（26/10 = 2.6 → 166.4×83.2），
+     只显示 (0,0) 那一块，才是真正的披风面。 */
   .wmc-ac__cape {
     flex: none;
     width: 26px;
     height: 38px;
     border-radius: 4px;
-    background: var(--wmc-jade-line);
+    background-color: var(--wmc-jade-line);
     border: 1px dashed var(--wmc-jade-line);
-    background-size: 64px 32px;
+    background-size: 166.4px 83.2px;
     background-repeat: no-repeat;
     background-position: 0 0;
     image-rendering: pixelated;
   }
 
+  /* 没有披风时只留一个虚线占位，不显示任何贴图 */
+  .wmc-ac__cape:not(.has-cape) {
+    background-image: none;
+    opacity: 0.45;
+  }
+
   .wmc-ac__cape.has-cape {
     border-style: solid;
     border-color: var(--wmc-jade-line);
+    opacity: 1;
   }
 
   .wmc-ac__skinSource {

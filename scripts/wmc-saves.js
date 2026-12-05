@@ -168,11 +168,9 @@ export function mountSaves(host, options = {}) {
 
       const actions = el('div', { class: 'wmc-sv__rowActions' });
 
-      /* ★ 第 105 轮：一键启动对应版本并直接进入这个存档 */
-      const playBtn = el('button', { class: 'wmc-sv__mini wmc-sv__mini--primary', attrs: { type: 'button' } }, ['启动并进入']);
-      playBtn.disabled = busy || !item.instanceId;
-      if (!item.instanceId) playBtn.title = '这个存档不在任何版本目录下，无法自动定位版本';
-      playBtn.addEventListener('click', () => doLaunch(item, playBtn));
+      /* ★ 第 195 轮（用户要求）：删掉「启动并进入」按钮。
+         存档管理的职责是管理存档（备份/改名/删除/打开目录），
+         启动游戏去实例管理或首页，不在这里。 */
 
       const backupBtn = el('button', { class: 'wmc-sv__mini', attrs: { type: 'button' } }, [busy ? '处理中…' : '备份']);
       backupBtn.disabled = busy;
@@ -189,7 +187,7 @@ export function mountSaves(host, options = {}) {
       delBtn.disabled = busy;
       delBtn.addEventListener('click', () => doDelete(item, delBtn));
 
-      actions.append(playBtn, backupBtn, revealBtn2, delBtn);
+      actions.append(backupBtn, revealBtn2, delBtn);
 
       return el('div', { class: 'wmc-sv__row' }, [
         iconBox,
@@ -258,27 +256,9 @@ export function mountSaves(host, options = {}) {
     }
   }
 
-  async function doLaunch(item, button) {
-    if (state.busyId) return;
-    state.busyId = item.id;
-    renderList();
-    const old = button.textContent;
-    button.textContent = '启动中…';
-    try {
-      const r = await bridge.savesLaunch({ id: item.id, instanceId: item.instanceId });
-      if (r?.started) {
-        toastOk('已启动', `${item.instanceLabel} · 直接进入「${item.displayName}」`);
-      } else {
-        toastErr('启动失败', r?.reason || '未知原因');
-      }
-    } catch (error) {
-      toastErr('启动失败', String(error?.message || error));
-    } finally {
-      state.busyId = '';
-      button.textContent = old;
-      renderList();
-    }
-  }
+  /* [第 195 轮] 原 doLaunch 已随「启动并进入」按钮一起移除。
+     以后要恢复这个能力，记得连 forceIsolation 一起带上 ——
+     否则 isolated:false 的实例会去找公共目录下的存档，游戏报「找不到世界」。 */
 
   async function doBackup(item) {
     if (state.busyId) return;

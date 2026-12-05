@@ -647,3 +647,421 @@
     color: var(--wmc-jade-deep);
   }
 }
+
+/* =============================================================================
+   主题外观 · 卡片式选择（黑色 / 白色 / 跟随系统 / 自定义）
+   -----------------------------------------------------------------------------
+   每张卡三个圆点：侧栏底色、面板底色、文字色。
+   「跟随系统」的中间点用渐变做半黑半白。
+   ========================================================================== */
+
+.wmc-themeCards {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: nowrap;
+  flex-wrap: wrap;
+}
+
+.wmc-themeCard {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 6px 10px;
+  background: var(--wmc-paper, #FCFBF8);
+  border: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+  border-radius: 11px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.wmc-themeCard:hover {
+  border-color: var(--wmc-jade-line, rgba(61, 107, 79, 0.34));
+  background: var(--wmc-paper-hover, #FFFFFF);
+}
+
+.wmc-themeCard.is-active {
+  border-color: var(--wmc-jade, #3D6B4F);
+  box-shadow: inset 0 0 0 1px var(--wmc-jade, #3D6B4F);
+}
+
+.wmc-themeCard__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wmc-themeCard__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #C9CCC6;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+/* 中间那点是半黑半白：左白右黑，跟截图一致 */
+.wmc-themeCard__dot.is-split {
+  background: linear-gradient(90deg, #FFFFFF 0 50%, #2F3231 50% 100%);
+}
+
+.wmc-themeCard__label {
+  font-size: 12px;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72));
+  white-space: nowrap;
+}
+
+.wmc-themeCard.is-active .wmc-themeCard__label {
+  color: var(--wmc-ink, #23201C);
+  font-weight: 600;
+}
+
+/* =============================================================================
+   自定义主题色：选中「自定义」卡片后展开的取色行
+   ========================================================================== */
+
+.wmc-set__customColor {
+  /* 设置区是两列网格，取色行横跨整行 */
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  background: var(--wmc-jade-soft, rgba(61, 107, 79, 0.10));
+  border: 1px solid var(--wmc-jade-line, rgba(61, 107, 79, 0.34));
+  border-radius: 10px;
+}
+
+.wmc-set__customColor[hidden] { display: none; }
+
+.wmc-set__customColorRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wmc-set__colorInput {
+  width: 46px;
+  height: 32px;
+  padding: 2px;
+  background: transparent;
+  border: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.wmc-set__colorInput::-webkit-color-swatch-wrapper { padding: 0; }
+.wmc-set__colorInput::-webkit-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+
+.wmc-set__colorVal {
+  font-family: var(--wmc-font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--wmc-ink, #23201C);
+}
+
+.wmc-set__colorText {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46));
+}
+
+/* 取色行横跨整行（.wmc-set__body 是 auto-fit 多列网格） */
+.wmc-set__customColor { grid-column: 1 / -1; }
+
+/* =============================================================================
+   主题色：第一个色块 = 自定义取色器
+   ========================================================================== */
+
+.wmc-set__accent--custom {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* 真实 input 铺满色块但透明，点哪都能唤起系统调色板 */
+.wmc-set__accentInput {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+
+/* 自定义块用斜纹暗示「这里可以自己调」 */
+.wmc-set__accent--custom::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+/* =============================================================================
+   自定义主题色（一排色点 + 十六进制）· 使用浅色背景开关
+   ========================================================================== */
+
+.wmc-set__customAccent {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 0 4px;
+}
+
+.wmc-set__customAccentHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.wmc-set__customAccentLabel {
+  font-size: 12.5px;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72));
+}
+
+.wmc-set__accentHex {
+  font-family: var(--wmc-font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--wmc-jade, #3D6B4F);
+}
+
+.wmc-set__customAccentDots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wmc-set__customDot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--dot, #999);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.wmc-set__customDot:hover { transform: scale(1.08); }
+
+.wmc-set__customDot.is-active {
+  box-shadow: 0 0 0 2px var(--wmc-paper, #FCFBF8), 0 0 0 4px var(--dot, #999);
+}
+
+/* 开关 */
+.wmc-set__switchRow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 4px;
+}
+
+.wmc-set__switch {
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border-radius: 11px;
+  background: var(--wmc-paper-3, #E9E4DA);
+  border: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.wmc-set__switch.is-on {
+  background: var(--wmc-jade, #3D6B4F);
+  border-color: var(--wmc-jade, #3D6B4F);
+}
+
+.wmc-set__switchKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wmc-set__switch.is-on .wmc-set__switchKnob { transform: translateX(18px); }
+
+.wmc-set__switchBody { display: flex; flex-direction: column; gap: 3px; }
+.wmc-set__switchLabel { font-size: 12.5px; color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72)); }
+.wmc-set__switchHint { font-size: 11.5px; color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46)); }
+
+/* =============================================================================
+   背景设置（第 196 轮）
+   ========================================================================== */
+
+.wmc-set__bg {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 6px;
+}
+
+.wmc-set__bgKinds {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wmc-set__bgKind {
+  flex: 1 1 0;
+  min-width: 96px;
+  height: 38px;
+  font-size: 12.5px;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72));
+  background: var(--wmc-paper, #FCFBF8);
+  border: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.wmc-set__bgKind:hover { border-color: var(--wmc-jade-line, rgba(61, 107, 79, 0.34)); }
+
+.wmc-set__bgKind.is-active {
+  color: #FBFAF6;
+  background: var(--wmc-jade, #3D6B4F);
+  border-color: var(--wmc-jade, #3D6B4F);
+  font-weight: 600;
+}
+
+.wmc-set__bgRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.wmc-set__bgFile {
+  font-size: 12px;
+  color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46));
+  overflow-wrap: anywhere;
+}
+
+.wmc-set__bgDimRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wmc-set__bgDimLabel { font-size: 12.5px; color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72)); }
+
+.wmc-set__bgDim { flex: 0 1 220px; accent-color: var(--wmc-jade, #3D6B4F); }
+
+.wmc-set__bgDimVal {
+  font-family: var(--wmc-font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  color: var(--wmc-jade, #3D6B4F);
+}
+
+.wmc-set__bgHint {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46));
+}
+
+/* =============================================================================
+   全景主题设置（图 2 同款：主题网格 + 转速 + 跟随鼠标）
+   ========================================================================== */
+
+.wmc-set__pano {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0 4px;
+}
+
+.wmc-set__panoLabel { font-size: 12.5px; color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46)); }
+
+.wmc-set__panoGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 860px) {
+  .wmc-set__panoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.wmc-set__panoTheme {
+  height: 36px;
+  font-size: 12.5px;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72));
+  background: var(--wmc-paper, #FCFBF8);
+  border: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10));
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.wmc-set__panoTheme:hover { border-color: var(--wmc-jade-line, rgba(61, 107, 79, 0.34)); }
+
+.wmc-set__panoTheme.is-active {
+  border-color: var(--wmc-jade, #3D6B4F);
+  box-shadow: inset 0 0 0 1px var(--wmc-jade, #3D6B4F);
+  color: var(--wmc-ink, #23201C);
+  font-weight: 600;
+}
+
+.wmc-set__panoRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wmc-set__panoRow--chk { cursor: pointer; }
+
+.wmc-set__panoRowLabel { font-size: 12.5px; color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72)); }
+
+.wmc-set__panoSpeed { flex: 0 1 240px; accent-color: var(--wmc-jade, #3D6B4F); }
+
+.wmc-set__panoSpeedVal {
+  font-family: var(--wmc-font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  color: var(--wmc-jade, #3D6B4F);
+}
+
+.wmc-set__panoFollowChk { accent-color: var(--wmc-jade, #3D6B4F); }
+
+
+/* hidden 属性必须压过 .wmc-btn 的 display（否则「选择文件」在无文件模式也显示） */
+.wmc-set__bg [hidden],
+.wmc-set__pano[hidden] { display: none !important; }
+
+/* 视频声音 / 游戏内置全景 开关行 */
+.wmc-set__bgSoundRow,
+.wmc-set__panoRow--chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72));
+  cursor: pointer;
+}
+
+.wmc-set__bgSound,
+.wmc-set__panoGame,
+.wmc-set__panoFollowChk {
+  accent-color: var(--wmc-jade, #3D6B4F);
+}
+
+.wmc-set__bgSoundRow[hidden] { display: none !important; }

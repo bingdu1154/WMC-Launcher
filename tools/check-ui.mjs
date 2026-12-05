@@ -2150,8 +2150,11 @@ test('隔离目录：实例目录就是游戏目录，并预建全部运行文�
 
 test('启动参数：--gameDir 指向实例目录，游戏外资源仍共享', () => {
   const inst = read('main/wmc-instance-service.js');
-  assert(/const isolated = isoMarker \? isoMarker\.isolated !== false : params\.isolation === true/.test(inst),
-    '隔离状态以标记为准，其次看调用方');
+  /* 第 193 轮：新增 forceIsolation（从某个存档启动时，世界位置是确定的，
+     必须压过 isolated:false 的标记，否则 --gameDir 指到公共目录、世界找不到）。
+     断言随之收紧：既要保留原优先级，也要保证强制隔离存在且在最前面。 */
+  assert(/const isolated = params\.forceIsolation === true[\s\S]{0,160}isoMarker \? isoMarker\.isolated !== false : params\.isolation === true/.test(inst),
+    '隔离状态：强制隔离优先，其次以标记为准，再看调用方');
   assert(/const instanceGameDir = isolated \? dir : gameDir/.test(inst), '隔离时游戏目录=实例目录');
   assert(inst.includes('game_directory: path.resolve(instanceGameDir)'), 'game_directory 必须用实例目录（且绝对化）');
   assert(inst.includes("'--gameDir', path.resolve(instanceGameDir)"), '旧模板的 --gameDir 也要用实例目录（绝对化）');

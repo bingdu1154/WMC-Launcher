@@ -38,3 +38,8 @@ wmc-secrets.local.js
 .idea/
 Thumbs.db
 Desktop.ini
+
+# ---- DrawAI 视频工程产物（200MB，含本机路径，不进仓库）----
+docs/.drawai-motion/
+docs/*.drawai
+docs/*.drawio

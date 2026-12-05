@@ -22,6 +22,9 @@ import { mountAccountPage } from './wmc-account-page.js';
 import { el } from './wmc-dom.js';
 import { mountDownloadFloat } from './wmc-download-float.js';
 import { mountUpdateProgressWatcher } from './wmc-update-watch.js';
+import { maybeShowWelcome } from './wmc-welcome.js';
+import { mountBackground } from './wmc-background.js';
+import { scheduleStartupUpdateCheck } from './wmc-update-startup.js';
 import { mountDownloadRegistry } from './wmc-download-registry.js';
 import { openUpdateDialog } from './wmc-update-dialog.js';
 import { toastInfo } from './wmc-toast.js';
@@ -94,6 +97,11 @@ const updateWatcher = mountUpdateProgressWatcher({
   },
 });
 window.__wmcUpdateWatcher = updateWatcher;
+
+/* ★ 第 181 轮（用户要求）：启动就检测更新。
+   · 「有新版本时显示提醒」→ 弹窗问要不要下载
+   · 「有新版本时自动下载」→ 后台下载，下完弹更新日志 */
+scheduleStartupUpdateCheck({ bridge, delayMs: 4000 });
 
 /* ★ 第 115 轮：先初始化语言，再建外壳 —— 保证首次渲染就是正确语言 */
 initLocale();
@@ -219,4 +227,24 @@ const initialPage = requested && PAGE_META[requested] ? requested : 'home';
 await shell.navigate(initialPage);
 
 /* 调试句柄：控制台里可看 wmcShell.bridge.provider（各能力由 IPC 还是 mock 提供） */
+/* 6.5) 后台预取版本清单（第 191 轮）
+   ---------------------------------------------------------------------------
+   用户要求「所有页面打开不超过 1 秒」。实测游戏下载页骨架 5ms 就出来了，
+   但**首次**内容要等 1.5 秒——因为要联网拉 Mojang 版本清单。
+   这里在进入首页之后，后台悄悄拉一次，等用户点进游戏下载时命中缓存。 */
+setTimeout(() => {
+  try {
+    const pre = bridge && bridge.versionsList;
+    if (typeof pre === 'function') {
+      pre({ source: 'official', category: 'release' }).catch(() => { /* 预取失败不影响任何事 */ });
+    }
+  } catch { /* 忽略 */ }
+}, 200);
+
+/* 6.6) 背景层：按偏好渲染（无 / MC 全景 / 图片 / 视频） */
+mountBackground();
+
+/* 7) 第一次启动：讲清楚这是什么、守着什么原则（只出现一次） */
+maybeShowWelcome();
+
 globalThis.wmcShell = { bridge, shell, iconCount, initialPage, dropzone };

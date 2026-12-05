@@ -213,6 +213,13 @@ contextBridge.exposeInMainWorld('wmc', {
   },
 
   /* ---------------------------------------------------------------- 存档管理 */
+  /* ★ 第 196 轮：背景功能 */
+  background: {
+    /** { kind:'image'|'video' } → { ok, path, name, size } */
+    pick: (kind) => invoke('wmc:background:pick', { kind }),
+    /** → { ok, version, faces:[dataURL x6] } */
+    panorama: () => invoke('wmc:background:panorama'),
+  },
   saves: {
     /** { limit? } → { savesDir, exists, total, totalBytes, items:[…] } */
     list: (opts) => invoke('wmc:saves:list', opts || {}),

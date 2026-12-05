@@ -60,6 +60,9 @@ function walk(dir, relBase = '') {
     if (rel === 'dist' || rel.startsWith('dist/')) continue;
     if (rel === 'out' || rel.startsWith('out/')) continue;
     if (rel === '.verify' || rel.startsWith('.verify/')) continue;
+    /* ★ 第 205 轮：DrawAI 视频工程的构建产物（200MB），
+       里面有本机绝对路径和第三方字体许可。它不该进仓库，也不该被扫描。 */
+    if (rel === 'docs/.drawai-motion' || rel.startsWith('docs/.drawai-motion/')) continue;
     if (rel.startsWith('.wmc-')) continue;
     /* 本机密钥文件本来就不上传，不算问题 */
     if (rel === 'main/wmc-secrets.local.js') continue;

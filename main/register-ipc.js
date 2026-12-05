@@ -94,6 +94,8 @@ const CHANNELS = {
   savesImport: 'wmc:saves:import',
   savesDelete: 'wmc:saves:delete',
   savesReveal: 'wmc:saves:reveal',
+  backgroundPick: 'wmc:background:pick',
+  backgroundPanorama: 'wmc:background:panorama',
   savesLaunch: 'wmc:saves:launch',
   pickDirectory: 'wmc:shell:pick-directory',
   openPath: 'wmc:shell:open',
@@ -320,8 +322,19 @@ function dirSize(dir, depth = 2) {
 
 function registerWmcIpc(deps = {}) {
   const logger = deps.logger || console;
-  // 启动器所在目录：runtime/（自带 Java）与实际运行时都放这里，绝不写系统目录
-  const launcherDir = deps.launcherDir || app.getAppPath();
+  /* 启动器所在目录：runtime/（自带 Java）与实际运行时都放这里，绝不写系统目录。
+     ★ 第 185 轮修复（用户实测 ENOTDIR）：
+       打包后 app.getAppPath() 返回的是 **...esourcespp.asar 这个文件**，
+       在它下面建 .wmc-cache 会被系统当「父级不是目录」直接拒绝，
+       报错 ENOTDIR, not a directory。之前还把这个错怪到杀毒/C 盘上，误导用户。
+       正确做法：打包运行时用 exe 所在目录（绿色版解压位置），开发态才用 app 目录。 */
+  const isInsideAsar = (p) => /\.asar([\/]|$)/i.test(String(p || ''));
+  const launcherDir = (() => {
+    if (deps.launcherDir) return deps.launcherDir;
+    const appPath = app.getAppPath();
+    if (app.isPackaged || isInsideAsar(appPath)) return path.dirname(process.execPath);
+    return appPath;
+  })();
   /* ★ 第 95 轮：游戏目录兜底不再用 userData
      （旧写法 path.join(app.getPath('userData'), '.minecraft') 会让游戏数据
       落到 C:\Users\<user>\AppData\Roaming\WMC\.minecraft，
@@ -537,7 +550,7 @@ function registerWmcIpc(deps = {}) {
       packaged: (() => { try { return app.isPackaged === true; } catch { return false; } })(),
       defaultLocalPath: path.join(launcherDir, 'update.json'),
       hasLocalManifest: fs.existsSync(path.join(launcherDir, 'update.json')),
-      pending: updateService.getPending(userDataDir),
+      pending: updateService.getPending(userDataDir, launcherVersion()),
     };
   });
 
@@ -585,7 +598,7 @@ function registerWmcIpc(deps = {}) {
   /* 标记「下次退出时安装」—— 对应 PCL2 的 IsUpdateWaitingRestart */
   handle(CHANNELS.updatePendingSet, async (_event, { packagePath, version, assetKind } = {}) => {
     const ok = updateService.setPending(userDataDir, { packagePath, version, assetKind });
-    return { ok, pending: updateService.getPending(userDataDir) };
+    return { ok, pending: updateService.getPending(userDataDir, launcherVersion()) };
   });
 
   handle(CHANNELS.updatePendingClear, async () => {
@@ -1188,6 +1201,87 @@ const terracottaDl = require('./wmc-terracotta-download');
     if (!id) throw new Error('缺少存档名');
     return saveService.deleteSave({ gameDir: currentGameDir(), id });
   });
+
+  /* ★ 第 196 轮（用户要求）：背景功能
+     -----------------------------------------------------------------------
+     pick：选一张图 / 一个视频，返回**绝对路径**（不读进内存）。
+     视频原样播放，不转码 —— 用户明确要求「清晰度要和原本视频一样」。
+     panorama：从已安装版本的 jar 里取 6 张全景图，返回 data URL。
+     ------------------------------------------------------------------------ */
+  handle(CHANNELS.backgroundPick, async (_event, { kind } = {}) => {
+    const isVideo = String(kind) === 'video';
+    const win = BrowserWindow.getFocusedWindow();
+    const picked = await dialog.showOpenDialog(win, {
+      title: isVideo ? '选择背景视频' : '选择背景图片',
+      properties: ['openFile'],
+      filters: isVideo
+        ? [{ name: '视频', extensions: ['mp4', 'webm', 'mov', 'm4v'] }]
+        : [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }],
+    });
+    if (picked.canceled || !picked.filePaths?.length) return { ok: false, cancelled: true };
+    const src = picked.filePaths[0];
+    /* ★ 第 198 轮（用户实测）：直接引用原路径的话，用户把原文件删了背景就没了。
+       正确做法：**复制到启动器目录**下（background/），之后只认副本。 */
+    const bgDir = path.join(launcherDir, 'background');
+    fs.mkdirSync(bgDir, { recursive: true });
+    const ext = path.extname(src).toLowerCase() || (isVideo ? '.mp4' : '.png');
+    const dest = path.join(bgDir, (isVideo ? 'bg-video' : 'bg-image') + ext);
+    fs.copyFileSync(src, dest);
+    /* 换类型时清掉旧副本，避免目录里堆一堆没用的文件 */
+    try {
+      for (const f of fs.readdirSync(bgDir)) {
+        const full = path.join(bgDir, f);
+        if (full !== dest && /^bg-(image|video)\./i.test(f)) fs.rmSync(full, { force: true });
+      }
+    } catch { /* 忽略 */ }
+    let size = 0;
+    try { size = fs.statSync(dest).size; } catch { /* 忽略 */ }
+    return { ok: true, path: dest, name: path.basename(dest), source: src, size };
+  });
+
+  handle(CHANNELS.backgroundPanorama, async () => {
+    /* 找最新安装的版本，从它的 jar 里抽出 panorama_0..5.png */
+    const vdir = versionsDir;
+    let versions = [];
+    try {
+      versions = fs.readdirSync(vdir, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
+        .map((d) => {
+          const jar = path.join(vdir, d.name, d.name + '.jar');
+          let mtime = 0;
+          try { mtime = fs.statSync(jar).mtimeMs; } catch { /* 没有 jar */ }
+          return { name: d.name, jar, mtime };
+        })
+        .filter((v) => fs.existsSync(v.jar))
+        .sort((a, b) => b.mtime - a.mtime);
+    } catch { versions = []; }
+
+    /* 用系统自带 unzip 能力：jar 就是 zip，用 7z/内建都行。
+       这里走 Node 的 zlib + 手写 zip 目录读取太重，直接用 7-Zip 命令行（项目自带）。 */
+    const unzip = path.join(__dirname, '..', 'node_modules', 'electron-winstaller', 'vendor', '7z.exe');
+    for (const v of versions) {
+      const tmp = path.join(userDataDir, '.pano-tmp');
+      try {
+        fs.rmSync(tmp, { recursive: true, force: true });
+        fs.mkdirSync(tmp, { recursive: true });
+        const { execFileSync } = require('node:child_process');
+        /* 按**文件名**匹配，不写死路径：
+           原版是 assets/minecraft/textures/gui/title/background/panorama_0.png，
+           但整合包/资源包可能把它放在别处。加 timeout 防止卡死主进程。 */
+        execFileSync(unzip, ['e', v.jar, '-o' + tmp, '-y', 'panorama_*.png'],
+          { stdio: 'ignore', timeout: 15000 });
+        const faces = [];
+        for (let i = 0; i < 6; i += 1) {
+          const f = path.join(tmp, `panorama_${i}.png`);
+          if (!fs.existsSync(f)) break;
+          faces.push('data:image/png;base64,' + fs.readFileSync(f).toString('base64'));
+        }
+        fs.rmSync(tmp, { recursive: true, force: true });
+        if (faces.length === 6) return { ok: true, version: v.name, faces };
+      } catch { /* 这个版本没有全景，试下一个 */ }
+    }
+    return { ok: false, faces: [], reason: '没有在任何已安装版本里找到全景贴图' };
+  });
   /* ★ 第 105 轮（用户要求）：启动对应版本并**直接进入该存档** */
   /* ★ 第 110 轮根因修复：存档「启动并进入」进不去世界
      -----------------------------------------------------------------------
@@ -1249,6 +1343,10 @@ const terracottaDl = require('./wmc-terracotta-download');
       extraEnv: instSettings?.envVars || {},
       /* 关键：直接用存档目录名 */
       quickPlayWorld: worldDirName,
+      /* ★ 第 193 轮：存档就在实例目录里，这条路径必须强制隔离，
+         否则 wmc-isolation.json 的 isolated:false 会把 --gameDir 改到公共目录，
+         MC 就报「无法找到具有指定标识符的世界」。 */
+      forceIsolation: true,
       account: await (async () => {
         const store = offlineAcc.readStore(userDataDir);
         const m = String(store.currentId || '').match(/^offline-slot-(\d+)$/);
@@ -1544,7 +1642,8 @@ const terracottaDl = require('./wmc-terracotta-download');
             /* 皮肤信息一并带上（虽然原版客户端不读，留给 authlib / 未来扩展） */
             skinUrl: skin?.skinUrl || null,
             skinModel: skin?.skinVariant || 'classic',
-            capeUrl: skin?.capeUrl || null,
+            /* [第 181 轮] 离线账号不挂披风 */
+            capeUrl: null,
           };
           console.log(`[WMC] 启动账号：离线槽位 ${slotIndex} → ${slot.name}`);
         }
