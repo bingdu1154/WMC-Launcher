@@ -1,7 +1,7 @@
 {
   "name": "wmc-launcher",
   "productName": "WMC",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "WMC 启动器 —— 水墨青绿风格的 Minecraft 启动器（Electron）",
   "main": "main.js",
   "author": "WMC Launcher",
@@ -78,7 +78,7 @@
           "name": "@electron-forge/maker-squirrel",
           "config": {
             "name": "WMC",
-            "setupExe": "WMC-Setup-1.0.6.exe"
+            "setupExe": "WMC-Setup-1.0.7.exe"
           }
         },
         {

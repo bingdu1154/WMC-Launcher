@@ -1450,6 +1450,25 @@ async function launchInstance(params = {}) {
 
   const jvmArgs = expandArgs(versionJson.arguments?.jvm, vars);
 
+  /* ★ 第 206 轮（用户问「能不能优化启动的游戏」）：
+     JVM 性能预设 —— 把 Aikar's flags 这类经过社区验证的 GC 参数加上。
+     默认 'balanced'；用户可关。重复的不会重复加（buildJvmArgs 内部判重）。 */
+  try {
+    const jvmPresets = require('./wmc-jvm-presets.js');
+    const preset = String(params.jvmPreset || 'balanced');
+    const extraFlags = jvmPresets.buildJvmArgs({
+      preset,
+      memoryMb: Number(params.memoryMb) || 0,
+      existing: jvmArgs,
+    });
+    if (extraFlags.length) {
+      jvmArgs.push(...extraFlags);
+      console.log(`[WMC] JVM 性能预设 = ${preset}（+${extraFlags.length} 个参数）`);
+    }
+  } catch (e) {
+    console.warn('[WMC] JVM 预设加载失败：', e && e.message);
+  }
+
   /* ★ 第 106 轮：实例设置里的「追加 JVM 参数」 */
   for (const extra of (Array.isArray(params.extraJvmArgs) ? params.extraJvmArgs : [])) {
     const a = String(extra || '').trim();

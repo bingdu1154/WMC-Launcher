@@ -239,6 +239,7 @@ function defaultConfig(extra = {}) {
   return {
     javaPath: '',
     maxMemoryMb: 4096,
+    jvmPreset: 'balanced',   // none | balanced | performance
     minMemoryMb: 1024,
     downloadSource: 'auto',
     downloadThreads: 8,
@@ -1338,6 +1339,7 @@ const terracottaDl = require('./wmc-terracotta-download');
       authServer: config.authServer || '',
       javaPath: instSettings?.javaPath || config.javaPath,
       memoryMb: instSettings?.memoryMb || config.maxMemoryMb,
+      jvmPreset: String(instSettings?.jvmPreset || config.jvmPreset || 'balanced'),
       extraJvmArgs: instSettings?.extraJvmArgs || [],
       extraGameArgs: instSettings?.extraGameArgs || [],
       extraEnv: instSettings?.envVars || {},
@@ -1702,6 +1704,7 @@ const terracottaDl = require('./wmc-terracotta-download');
       authServer: opts.authServer || config.authServer || '',
       javaPath: opts.javaPath || instanceSettingsResolved?.javaPath || config.javaPath,
       memoryMb: opts.memoryMb || instanceSettingsResolved?.memoryMb || config.maxMemoryMb,
+      jvmPreset: String(opts.jvmPreset || instanceSettingsResolved?.jvmPreset || config.jvmPreset || 'balanced'),
       /* 实例级额外参数 */
       extraJvmArgs: instanceSettingsResolved?.extraJvmArgs || [],
       extraGameArgs: instanceSettingsResolved?.extraGameArgs || [],

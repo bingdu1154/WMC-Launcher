@@ -212,6 +212,26 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     || api.bridge
     || {};
 
+  /* JVM 预设存在主进程配置里（不是 localStorage），所以这里维护一份内存副本：
+     进入设置页时异步拉一次，写入时同步更新副本并推给主进程。 */
+  let jvmPresetCache = 'balanced';
+  function readPrefsJvm() { return jvmPresetCache; }
+  function writeJvmPreset(v) {
+    jvmPresetCache = String(v || 'balanced');
+    try {
+      const api = updBridge.configPatch;
+      if (typeof api === 'function') api({ jvmPreset: jvmPresetCache }).catch(() => {});
+    } catch { /* 忽略 */ }
+  }
+  try {
+    const getCfg = updBridge.configGet;
+    if (typeof getCfg === 'function') {
+      Promise.resolve(getCfg()).then((c) => {
+        if (c && c.jvmPreset) jvmPresetCache = String(c.jvmPreset);
+      }).catch(() => {});
+    }
+  } catch { /* 忽略 */ }
+
   function section(title, children, hint) {
     return el('div', { class: 'wmc-set__section' }, [
       el('div', { class: 'wmc-set__head' }, [
@@ -931,6 +951,30 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       bgHint,
     ]);
 
+    /* ---- JVM 性能预设（第 206 轮） ---- */
+    const jvmPresetsList = [
+      { value: 'none', label: '关闭' },
+      { value: 'balanced', label: '均衡（推荐）' },
+      { value: 'performance', label: '性能优先' },
+    ];
+    const jvmCurrent = readPrefsJvm();
+    const jvmSeg = segmented(
+      jvmPresetsList,
+      jvmCurrent,
+      (v) => {
+        writeJvmPreset(v);
+        toastOk('已设置', v === 'none' ? '下次启动使用原版默认参数' : '下次启动生效');
+        render();
+      },
+      'JVM 优化',
+    );
+    function jvmHintText() {
+      const cur = readPrefsJvm();
+      if (cur === 'none') return '不加任何 GC 参数，完全按 Minecraft 官方默认跑。';
+      if (cur === 'performance') return '在均衡基础上加字符串去重与预触摸：启动稍慢，运行更稳。';
+      return 'G1GC 分代调优（Aikar 推荐的参数组）：减少 GC 停顿，兼容性最好。内存小于 3G 时自动跳过。';
+    }
+
     /* ---- 面板材质 ---- */
     const matSeg = segmented([
       { value: 'flat', label: t('settings.materialFlat') },
@@ -991,6 +1035,11 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         bgBlock,
         el('div', { class: 'wmc-set__actions' }, [resetBtn]),
       ], t('settings.personalHint')),
+      /* ★ 第 206 轮：游戏性能（JVM 预设） */
+      section('游戏性能', [
+        row('JVM 优化', jvmSeg, 'G1GC 分代调优，减少游戏中途的 GC 卡顿。改完下次启动生效。'),
+        el('div', { class: 'wmc-set__jvmHint', text: jvmHintText() }),
+      ]),
       section(t('settings.about'), [
         ...renderUpdateBlock(),
         row(t('settings.dataSource'), el('span', { class: 'wmc-set__value', text: 'Modrinth · CurseForge · Mojang 官方清单' })),
