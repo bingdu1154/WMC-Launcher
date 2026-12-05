@@ -24,12 +24,12 @@ export const PANO_THEMES = [
      现在点哪个名字就看到哪个画面。 */
   { id: 'overworld', label: '樱花原野', kind: 'real' },     // 粉色花田 + 太阳
   { id: 'nether', label: '下界', kind: 'real' },           // 红色地狱
-  { id: 'end', label: '幽暗石窟', kind: 'real' },           // 深色石壁 + 青光
+  { id: 'end', label: '试炼大厅', kind: 'real' },           // 深色石壁 + 青光
   { id: 'darkforest', label: '蜜蜂草原', kind: 'real' },     // 草地 + 蜂巢
   { id: 'desert', label: '紫水晶洞', kind: 'real' },        // 紫色水晶簇
   { id: 'mountains', label: '雪山', kind: 'real' },         // 雪峰日落
   { id: 'cherry', label: '樱花暮色', kind: 'real' },        // 紫粉天空
-  { id: 'deep_dark', label: '黑森林', kind: 'real' },       // 深色橡木林
+  { id: 'deep_dark', label: '苍白花园', kind: 'real' },     // 深色橡木林
 ];
 
 const texCache = new Map();
