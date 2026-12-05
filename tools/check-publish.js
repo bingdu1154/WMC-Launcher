@@ -36,7 +36,7 @@ const FORBIDDEN_PATHS = [
 /* 源码里不该出现的模式 */
 const PATTERNS = [
   { name: '微软 client id（发布者身份）', re: /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i },
-  { name: '本机绝对路径（D:\\ 盘项目）', re: /D:\\xian-mu/i },
+  { name: '本机绝对路径（带真实用户名/项目目录）', re: /[A-Za-z]:\\(?:Users\\[A-Za-z0-9_.-]+|projects|dev|src|work)/i },
   { name: '本机绝对路径（C:\\Users）', re: /C:\\Users\\[A-Za-z0-9_.-]+/i },
   { name: '加密令牌残留', re: /"enc:[A-Za-z0-9+/=]{16,}"/ },
   { name: '私钥块', re: /BEGIN (RSA|OPENSSH|PRIVATE) / },
