@@ -11,7 +11,7 @@ const path = require('node:path');
 app.commandLine.appendSwitch('no-sandbox');
 
 app.whenReady().then(() => {
-  const ROOT = 'D:/xian-mu/projects/wmc-ui';
+  const ROOT = require('node:path').resolve(__dirname, '..');
   const src = path.join(ROOT, 'icon.ico');
 
   /* 读原图（nativeImage 支持从 ico 取一张） */
