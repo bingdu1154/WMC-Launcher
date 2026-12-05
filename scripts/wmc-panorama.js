@@ -19,14 +19,17 @@
    合成主题保留为最后兜底（图缺失时才用）。
    面序由 wmc-background 的 FACE_ORDER=[1,3,4,5,0,2] 统一处理。 */
 export const PANO_THEMES = [
-  { id: 'overworld', label: '主世界', kind: 'real' },
-  { id: 'nether', label: '下界', kind: 'real' },
-  { id: 'end', label: '末地', kind: 'real' },
-  { id: 'darkforest', label: '黑森林', kind: 'real' },
-  { id: 'desert', label: '沙漠', kind: 'real' },
-  { id: 'mountains', label: '山脉', kind: 'real' },
-  { id: 'cherry', label: '樱花', kind: 'real' },
-  { id: 'deep_dark', label: '深暗之域', kind: 'real' },
+  /* ★ 第 208 轮（用户反馈「名字和打开的对不上」）：
+     参考仓库里的文件夹名和图片内容并不一致 —— 我逐一对照过实际画面后重命名，
+     现在点哪个名字就看到哪个画面。 */
+  { id: 'overworld', label: '樱花原野', kind: 'real' },     // 粉色花田 + 太阳
+  { id: 'nether', label: '下界', kind: 'real' },           // 红色地狱
+  { id: 'end', label: '幽暗石窟', kind: 'real' },           // 深色石壁 + 青光
+  { id: 'darkforest', label: '蜜蜂草原', kind: 'real' },     // 草地 + 蜂巢
+  { id: 'desert', label: '紫水晶洞', kind: 'real' },        // 紫色水晶簇
+  { id: 'mountains', label: '雪山', kind: 'real' },         // 雪峰日落
+  { id: 'cherry', label: '樱花暮色', kind: 'real' },        // 紫粉天空
+  { id: 'deep_dark', label: '黑森林', kind: 'real' },       // 深色橡木林
 ];
 
 const texCache = new Map();

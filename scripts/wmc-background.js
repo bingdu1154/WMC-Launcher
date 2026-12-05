@@ -205,6 +205,10 @@ export async function applyBackground(prefs) {
        用户要的是「启动器自带」，所以 ① 放最前。 */
     let faces = null;
     faces = await loadRealPanorama(String(p.panoTheme || 'overworld'));
+    /* 调试钩子：把「当前主题 + 实际加载的文件」暴露出来，方便核对标签与实际图是否一致 */
+    try {
+      window.__wmcPanoDebug = { theme: String(p.panoTheme || ''), faces: (faces || []).slice(0, 6) };
+    } catch { /* 忽略 */ }
     if (!faces || !faces.length) {
       if (p.panoUseGame !== false) faces = await loadPanorama();
     }
