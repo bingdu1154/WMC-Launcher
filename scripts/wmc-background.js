@@ -19,6 +19,7 @@
 import { el } from './wmc-dom.js';
 import { readPrefs, onPrefsChange } from './wmc-prefs.js';
 import { buildPanoramaFaces, PANO_THEMES, loadRealPanorama } from './wmc-panorama.js';
+import { PanoramaThree } from './wmc-panorama-three.js';
 
 const LAYER_ID = 'wmc-bgLayer';
 
@@ -45,6 +46,7 @@ function ensureLayer() {
 }
 
 function clearLayer(layer) {
+  disposePano();
   /* ★ 第 198 轮（用户实测）：换了一个视频后，上一个视频的声音还在，
      而且「慢慢变成一坨」—— 旧 video 元素没被真正停掉，多个音轨叠在一起。
      这里把层里**所有** video/audio 都停掉、静音、卸源，再清空 DOM。 */
@@ -68,62 +70,47 @@ function clearLayer(layer) {
   layer.className = 'wmc-bgLayer';
 }
 
-/** MC 全景：CSS 3D 立方体
- *  说明（第 203 轮）：我试过用 WebGL2 重写（更接近 VersePc2 的透视效果），
- *  但在当前 Electron 环境里 texImage2D 始终报 bad image data，
- *  渲染出来是全黑。**能显示 > 更高级**，所以保留 CSS 立方体这条验证过的路径。
- *  WebGL 实现留在 scripts/wmc-pano-gl.js，等有真机 GPU 环境再启用。 */
-let panoCleanup = null;
+/** MC 全景：Three.js（严格对齐 VersePc2） */
+let panoThree = null;
 
-function renderPanorama(layer, faces, prefs) {
-  if (panoCleanup) { try { panoCleanup(); } catch { /* 忽略 */ } panoCleanup = null; }
+function disposePano() {
+  if (panoThree) { try { panoThree.destroy(); } catch { /* 忽略 */ } panoThree = null; }
+}
 
+async function renderPanorama(layer, faces, prefs) {
+  disposePano();
   layer.className = 'wmc-bgLayer wmc-bgLayer--pano';
-  const stage = el('div', { class: 'wmc-pano' });
-  const cube = el('div', { class: 'wmc-pano__cube' });
-  /* MC 的 panorama_0..5 不是自然面序，必须用 [1,3,4,5,0,2] 映射 */
-  const FACE_ORDER = [1, 3, 4, 5, 0, 2];
-  const faceNames = ['front', 'right', 'back', 'left', 'top', 'bottom'];
-  faceNames.forEach((name, i) => {
-    const src = faces[FACE_ORDER[i]];
-    cube.append(el('div', {
-      class: 'wmc-pano__face wmc-pano__face--' + name,
-      style: src ? { 'background-image': `url("${src}")` } : {},
-    }));
-  });
-  stage.append(cube);
-  layer.append(stage);
 
-  /* 转速：1-10 → 90s ~ 9s 一圈 */
-  const speed = Math.max(1, Math.min(10, Number(prefs.panoSpeed ?? 5)));
-  cube.style.animationDuration = Math.round(99 - speed * 9) + 's';
+  const canvas = el('canvas', { class: 'wmc-panoGL' });
+  layer.append(canvas);
 
-  /* 跟随鼠标 */
-  if (prefs.panoFollow !== false) {
-    cube.style.animation = 'none';
-    let rx = 0;
-    let ry = 0;
-    let tx = 0;
-    let ty = 0;
-    let raf = 0;
-    const onMove = (ev) => {
-      const w = window.innerWidth || 1;
-      const h = window.innerHeight || 1;
-      ty = ((ev.clientX / w) - 0.5) * 2 * 26;
-      tx = -((ev.clientY / h) - 0.5) * 2 * 14;
-    };
-    const tick = () => {
-      rx += (tx - rx) * 0.06;
-      ry += (ty - ry) * 0.06;
-      cube.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-      raf = requestAnimationFrame(tick);
-    };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    raf = requestAnimationFrame(tick);
-    panoCleanup = () => {
-      window.removeEventListener('mousemove', onMove);
-      cancelAnimationFrame(raf);
-    };
+  try {
+    panoThree = new PanoramaThree(canvas, {
+      speed: Number(prefs.panoSpeed ?? 5),
+      follow: prefs.panoFollow !== false,
+    });
+    /* ★ MC 的 panorama_0..5 不是立方体自然面序，必须按 [1,3,4,5,0,2] 重排后再贴。
+       这一步和参考实现一致（它们的 faceOrder 就是这个）。 */
+    const FACE_ORDER = [1, 3, 4, 5, 0, 2];
+    const ordered = FACE_ORDER.map((i) => faces[i]);
+    const n = await panoThree.setTextures(ordered);
+    if (!n) console.warn('[WMC] 全景贴图一张都没加载上');
+  } catch (e) {
+    console.warn('[WMC] Three.js 全景失败，退回 CSS：', e && e.message);
+    disposePano();
+    clearLayer(layer);
+    layer.className = 'wmc-bgLayer wmc-bgLayer--pano';
+    const faceNames = ['front', 'right', 'back', 'left', 'top', 'bottom'];
+    const stage = el('div', { class: 'wmc-pano' });
+    const cube = el('div', { class: 'wmc-pano__cube' });
+    faces.forEach((src, i) => {
+      cube.append(el('div', {
+        class: 'wmc-pano__face wmc-pano__face--' + (faceNames[i] || 'front'),
+        style: src ? { 'background-image': `url("${src}")` } : {},
+      }));
+    });
+    stage.append(cube);
+    layer.append(stage);
   }
 }
 
