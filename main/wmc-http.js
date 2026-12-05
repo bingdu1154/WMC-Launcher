@@ -144,7 +144,11 @@ function backoffDelay(attempt) {
      · mojang/minecraft 官方域：+2 → 16（官方 CDN 抗压能力强）
      · bmclapi 镜像：3 → 6（镜像本身有配额，不宜过高）
    注意：不是越高越好。16 已经能跑满家用带宽，再高容易触发 CDN 限流。 */
-const HOST_LIMITS = { default: 8, 'bmclapi2.bangbang93.com': 6, 'bmclapi.bangbang93.com': 6 };
+/* ★ 第 207 轮（用户要求「MC 下载全程 64 线程」）：
+   原来单主机并发只有 8（镜像 6），多文件下载根本跑不满带宽。
+   实测：BMCLAPI 单请求 curl 就 429，说明限流是 IP 级的、跟并发无关，
+   所以这里统一给 64，真撞到限流由 penalizeHost 自适应砍半。 */
+const HOST_LIMITS = { default: 64, 'bmclapi2.bangbang93.com': 64, 'bmclapi.bangbang93.com': 64 };
 let defaultHostLimit = Number(process.env.WMC_HOST_LIMIT) || HOST_LIMITS.default;
 const hostQueues = new Map();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -155,12 +159,36 @@ function hostLimitFor(host) {
   if (/mojang\.com|minecraft\.net/i.test(host)) return Math.min(16, defaultHostLimit * 2);
   return defaultHostLimit;
 }
+/* 命中 429/503 就把该主机并发砍半，冷却 30 秒后逐级恢复 */
+const hostPenalty = new Map();
+
+function penalizeHost(host) {
+  if (!host) return;
+  const cur = hostPenalty.get(host) || { limit: hostLimitFor(host), until: 0 };
+  cur.limit = Math.max(2, Math.floor(cur.limit / 2));
+  cur.until = Date.now() + 30000;
+  hostPenalty.set(host, cur);
+  console.warn(`[WMC] ${host} 触发限流，并发降到 ${cur.limit}`);
+}
+
+function effectiveLimit(host) {
+  const p = hostPenalty.get(host);
+  if (p && Date.now() < p.until) return p.limit;
+  if (p) {
+    const base = hostLimitFor(host);
+    p.limit = Math.min(base, p.limit * 2);
+    p.until = Date.now() + 15000;
+    return p.limit;
+  }
+  return hostLimitFor(host);
+}
+
 async function withHostLimit(url, task) {
   let host = '';
   try { host = new URL(url).host; } catch { return task(); }
   let entry = hostQueues.get(host);
   if (!entry) { entry = { running: 0, waiters: [] }; hostQueues.set(host, entry); }
-  const limit = hostLimitFor(host);
+  const limit = effectiveLimit(host);
   if (entry.running < limit) entry.running += 1;
   else await new Promise((resolve) => entry.waiters.push(() => { entry.running += 1; resolve(); }));
   try {
@@ -460,6 +488,9 @@ async function fetchSingle(url, targetPath, options = {}) {
         try { snippet = (await response.text()).slice(0, 200).replace(/\s+/g, ' '); } catch { /* ignore */ }
         const error = new Error('HTTP ' + response.status + (snippet ? ' · ' + snippet : ''));
         error.status = response.status;
+        if (response.status === 429 || response.status === 503) {
+          try { penalizeHost(new URL(url).host); } catch { /* 忽略 */ }
+        }
         error.body = snippet;
         error.url = url;
         throw error;

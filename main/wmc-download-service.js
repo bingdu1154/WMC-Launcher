@@ -271,7 +271,7 @@ async function downloadLibraries(params = {}) {
   const {
     libraries = [],
     librariesRoot,
-    concurrency = 8,
+    concurrency = 64,   /* 第 207 轮：用户要求全程 64 线程 */
     preferMirror = true,
     onProgress,
   } = params;
@@ -345,7 +345,7 @@ async function downloadAssets(params = {}) {
     assetIndex,
     assetsRoot,
     maxObjects = 0,
-    concurrency = 12,
+    concurrency = 64,   /* 第 207 轮：素材是小文件，并发越高越吃满带宽 */
     preferMirror = true,
     onProgress,
   } = params;
@@ -696,7 +696,7 @@ async function installLoader(params = {}) {
     const libs = await downloadLibraries({
       libraries: profile.libraries || [],
       librariesRoot,
-      concurrency: 10,
+      concurrency: 64,
       preferMirror: true,
       onProgress: (payload) => notify({
         stage: 'loader', progress: 0.3 + (payload.progress || 0) * 0.6, message: `加载器依赖 ${payload.message || ''}`,
@@ -1365,7 +1365,7 @@ async function installLoader(params = {}) {
           loaderLibs = await downloadLibraries({
             libraries: merged.libraries || [],
             librariesRoot,
-            concurrency: 10,
+            concurrency: 64,
             preferMirror: true,
             onProgress: (payload) => notify({
               stage: 'loader',

@@ -63,12 +63,46 @@ function sha1OfFile(filePath) {
  * 下载一个文件（兼容旧签名）。
  * 新增支持：md5、minSize、retries、preferMirror；默认走「镜像优先 + 熔断 + 退避」。
  */
+const fastDl = require('./wmc-fast-download.js');
+
+/* 大文件走分片多线程的门槛：4MB。小于它分片反而更慢（握手开销）。 */
+const FAST_MIN_BYTES = 4 * 1024 * 1024;
+/* 用户要求「全程 64 线程」 */
+const FAST_THREADS = 64;
+
 async function downloadFile(url, targetPath, options = {}) {
+  const expectedSize = Number(options.expectedSize) || 0;
+
+  /* ★ 第 207 轮：大文件（客户端 jar / 大依赖）先试分片多线程。
+     服务端不支持 Range 或失败 → 自动回退到 downloadResilient，功能不受影响。 */
+  if (expectedSize >= FAST_MIN_BYTES) {
+    try {
+      const r = await fastDl.download(url, targetPath, {
+        threads: FAST_THREADS,
+        retries: Math.max(2, options.retries ?? 3),
+        expectedSize,
+        timeoutMs: 10 * 60 * 1000,
+        onProgress: options.onProgress
+          ? (p) => options.onProgress({
+            receivedBytes: p.receivedBytes,
+            totalBytes: p.totalBytes,
+            progress: p.progress,
+            speedBytesPerSec: p.speedBytesPerSec,
+          })
+          : undefined,
+      });
+      if (r && r.ok) return { ok: true, path: targetPath, bytes: r.bytes, fromFast: true };
+      console.warn(`[WMC] 分片下载失败，回退单流：${r && r.reason}`);
+    } catch (e) {
+      console.warn(`[WMC] 分片下载异常，回退单流：${e && e.message}`);
+    }
+  }
+
   return http.downloadResilient(url, targetPath, {
     retries: options.retries ?? 3,
     preferMirror: options.preferMirror ?? true,
     timeoutMs: options.timeoutMs ?? 60000,
-    expectedSize: options.expectedSize ?? 0,
+    expectedSize,
     sha1: options.sha1 ?? options.expectedSha1 ?? '',
     md5: options.md5 ?? '',
     minSize: options.minSize ?? 0,
