@@ -28,6 +28,11 @@ export const DEFAULT_PREFS = {
   bgImage: '',         // 绝对路径
   bgVideo: '',         // 绝对路径，原样播放不转码（保清晰度）
   bgDim: 0.34,         // 压暗程度，0~0.8，保证前景可读
+  /* ★ 第 209 轮：背景音乐 + 自定义标题 */
+  bgmPath: '',         // 背景音乐文件（复制到 <启动器>/background/）
+  bgmVolume: 0.35,     // 0~1
+  bgmOn: true,
+  customTitle: '',     // 自定义标题，最多 20 字；空 = 用默认 WMC
   /* 全景专用：主题 / 转速(1-10) / 是否跟随鼠标 */
   panoTheme: 'overworld',
   panoSpeed: 5,

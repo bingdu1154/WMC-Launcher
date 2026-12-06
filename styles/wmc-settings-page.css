@@ -1065,3 +1065,64 @@
 }
 
 .wmc-set__bgSoundRow[hidden] { display: none !important; }
+
+/* =============================================================================
+   背景音乐 + 自定义标题（第 209 轮）
+   ========================================================================== */
+
+.wmc-set__bgm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 6px 0;
+}
+
+.wmc-set__bgmRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wmc-set__bgmRow--chk { cursor: pointer; font-size: 12.5px; color: var(--wmc-ink-2); }
+
+.wmc-set__bgmFile {
+  font-size: 12px;
+  color: var(--wmc-ink-3, rgba(35, 32, 28, 0.46));
+  overflow-wrap: anywhere;
+}
+
+.wmc-set__bgmLabel { font-size: 12.5px; color: var(--wmc-ink-2); }
+.wmc-set__bgmVol { flex: 0 1 200px; accent-color: var(--wmc-jade); }
+.wmc-set__bgmVolVal {
+  font-family: var(--wmc-font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  color: var(--wmc-jade);
+}
+.wmc-set__bgmOn { accent-color: var(--wmc-jade); }
+
+.wmc-set__titleRow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wmc-set__titleInput {
+  flex: 1 1 auto;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--wmc-ink);
+  background: var(--wmc-paper);
+  border: 1px solid var(--wmc-line);
+  border-radius: 9px;
+}
+
+.wmc-set__titleCount {
+  flex: none;
+  font-family: var(--wmc-font-mono, monospace);
+  font-size: 12px;
+  color: var(--wmc-ink-3);
+}

@@ -1210,14 +1210,18 @@ const terracottaDl = require('./wmc-terracotta-download');
      panorama：从已安装版本的 jar 里取 6 张全景图，返回 data URL。
      ------------------------------------------------------------------------ */
   handle(CHANNELS.backgroundPick, async (_event, { kind } = {}) => {
-    const isVideo = String(kind) === 'video';
+    const k = String(kind);
+    const isVideo = k === 'video';
+    const isAudio = k === 'audio';
     const win = BrowserWindow.getFocusedWindow();
     const picked = await dialog.showOpenDialog(win, {
-      title: isVideo ? '选择背景视频' : '选择背景图片',
+      title: isAudio ? '选择背景音乐' : (isVideo ? '选择背景视频' : '选择背景图片'),
       properties: ['openFile'],
-      filters: isVideo
-        ? [{ name: '视频', extensions: ['mp4', 'webm', 'mov', 'm4v'] }]
-        : [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }],
+      filters: isAudio
+        ? [{ name: '音频', extensions: ['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'] }]
+        : (isVideo
+          ? [{ name: '视频', extensions: ['mp4', 'webm', 'mov', 'm4v'] }]
+          : [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }]),
     });
     if (picked.canceled || !picked.filePaths?.length) return { ok: false, cancelled: true };
     const src = picked.filePaths[0];
@@ -1225,14 +1229,14 @@ const terracottaDl = require('./wmc-terracotta-download');
        正确做法：**复制到启动器目录**下（background/），之后只认副本。 */
     const bgDir = path.join(launcherDir, 'background');
     fs.mkdirSync(bgDir, { recursive: true });
-    const ext = path.extname(src).toLowerCase() || (isVideo ? '.mp4' : '.png');
-    const dest = path.join(bgDir, (isVideo ? 'bg-video' : 'bg-image') + ext);
+    const ext = path.extname(src).toLowerCase() || (isVideo ? '.mp4' : (isAudio ? '.mp3' : '.png'));
+    const dest = path.join(bgDir, (isAudio ? 'bg-audio' : (isVideo ? 'bg-video' : 'bg-image')) + ext);
     fs.copyFileSync(src, dest);
     /* 换类型时清掉旧副本，避免目录里堆一堆没用的文件 */
     try {
       for (const f of fs.readdirSync(bgDir)) {
         const full = path.join(bgDir, f);
-        if (full !== dest && /^bg-(image|video)\./i.test(f)) fs.rmSync(full, { force: true });
+        if (full !== dest && /^bg-(image|video|audio)\./i.test(f)) fs.rmSync(full, { force: true });
       }
     } catch { /* 忽略 */ }
     let size = 0;

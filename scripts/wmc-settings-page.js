@@ -914,6 +914,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     );
     refreshPanoUi();
     refreshBgUi();   /* 全景块已就绪，现在可以安全地刷新整个背景 UI */
+    try { refreshBgmUi(); } catch { /* 忽略 */ }
 
     /* 视频声音开关：默认静音，勾上才出声（用户要求视频要能有声音） */
     soundChk = el('input', { class: 'wmc-set__bgSound', attrs: { type: 'checkbox' } });
@@ -950,6 +951,93 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       panoWrap,
       bgHint,
     ]);
+
+    /* ══════════════════════════════════════════════════════════════════════
+       ★ 第 209 轮：背景音乐 + 自定义标题
+       ══════════════════════════════════════════════════════════════════════ */
+    let bgmFileEl = null;
+    let bgmBtn = null;
+    let bgmClear = null;
+    let bgmVol = null;
+    let bgmVolVal = null;
+    let bgmOnChk = null;
+
+    const bgmRow = el('div', { class: 'wmc-set__bgm' });
+    const bgmPick = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '选择音乐…' });
+    const bgmReset = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '清除' });
+    bgmFileEl = el('div', { class: 'wmc-set__bgmFile' });
+    bgmOnChk = el('input', { class: 'wmc-set__bgmOn', attrs: { type: 'checkbox' } });
+    bgmVol = el('input', {
+      class: 'wmc-set__bgmVol',
+      attrs: { type: 'range', min: '0', max: '1', step: '0.02', 'aria-label': '背景音乐音量' },
+    });
+    bgmVolVal = el('span', { class: 'wmc-set__bgmVolVal' });
+
+    const refreshBgmUi = () => {
+      const cur = readPrefs();
+      const f = String(cur.bgmPath || '');
+      bgmFileEl.textContent = f ? ('当前：' + f.split(/[\/]/).pop()) : '还没有选择音乐';
+      bgmOnChk.checked = cur.bgmOn !== false;
+      bgmVol.value = String(cur.bgmVolume ?? 0.35);
+      bgmVolVal.textContent = Math.round(Number(cur.bgmVolume ?? 0.35) * 100) + '%';
+    };
+
+    bgmPick.addEventListener('click', async () => {
+      try {
+        const api = updBridge.background;
+        if (!api || typeof api.pick !== 'function') { toastErr('选择失败', '当前环境没有 background.pick'); return; }
+        const r = await api.pick('audio');
+        if (!r || !r.ok) return;
+        writePrefs({ ...readPrefs(), bgmPath: r.path, bgmOn: true });
+        refreshBgmUi();
+        toastOk('已设置背景音乐', r.name || '');
+      } catch (e) {
+        toastErr('选择失败', String(e?.message || e));
+      }
+    });
+
+    bgmReset.addEventListener('click', () => {
+      writePrefs({ ...readPrefs(), bgmPath: '', bgmOn: false });
+      refreshBgmUi();
+    });
+
+    bgmOnChk.addEventListener('change', () => {
+      writePrefs({ ...readPrefs(), bgmOn: bgmOnChk.checked });
+      refreshBgmUi();
+    });
+
+    bgmVol.addEventListener('input', () => {
+      const v = Number(bgmVol.value);
+      bgmVolVal.textContent = Math.round(v * 100) + '%';
+      writePrefs({ ...readPrefs(), bgmVolume: v });
+    });
+
+    bgmRow.append(
+      el('div', { class: 'wmc-set__bgmRow' }, [bgmPick, bgmReset, bgmFileEl]),
+      el('label', { class: 'wmc-set__bgmRow wmc-set__bgmRow--chk' }, [bgmOnChk, el('span', { text: '播放背景音乐' })]),
+      el('div', { class: 'wmc-set__bgmRow' }, [
+        el('span', { class: 'wmc-set__bgmLabel', text: '音量' }),
+        bgmVol,
+        bgmVolVal,
+      ]),
+    );
+
+    /* 自定义标题 */
+    const titleInput = el('input', {
+      class: 'wmc-set__titleInput',
+      attrs: { type: 'text', maxlength: '20', placeholder: '留空则显示默认的 WMC' },
+    });
+    titleInput.value = String(readPrefs().customTitle || '');
+    const titleCount = el('span', { class: 'wmc-set__titleCount', text: `${titleInput.value.length}/20` });
+
+    titleInput.addEventListener('input', () => {
+      const v = String(titleInput.value || '').slice(0, 20);
+      titleCount.textContent = `${v.length}/20`;
+      writePrefs({ ...readPrefs(), customTitle: v });
+      applyPrefs();
+    });
+
+    const titleRow = el('div', { class: 'wmc-set__titleRow' }, [titleInput, titleCount]);
 
     /* ---- JVM 性能预设（第 206 轮） ---- */
     const jvmPresetsList = [
@@ -1033,6 +1121,8 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         row(t('settings.fontScale'), fontSeg),
         row(t('settings.motion'), motionSeg, t('settings.motionHint')),
         bgBlock,
+        row('背景音乐', bgmRow, '循环播放，音量可调。文件会复制到启动器目录，删原文件不影响。'),
+        row('标题栏', titleRow, '替换首页大标题与左上角品牌名，最多 20 个字符。留空恢复默认。'),
         el('div', { class: 'wmc-set__actions' }, [resetBtn]),
       ], t('settings.personalHint')),
       /* ★ 第 206 轮：游戏性能（JVM 预设） */
