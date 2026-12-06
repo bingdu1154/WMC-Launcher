@@ -1096,7 +1096,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         writePrefs({ ...readPrefs(), [key]: v });
         applyPrefs();
       });
-      return el('div', { class: 'wmc-set__fxRow' + (isSub ? ' wmc-set__fxRow--sub' : '') }, [
+      return el('div', { class: 'wmc-set__fxRow' }, [
         el('div', { class: 'wmc-set__fxHead' }, [el('span', { text: label })]),
         el('div', { class: 'wmc-set__fxSliderRow' }, [inp, val]),
       ]);
