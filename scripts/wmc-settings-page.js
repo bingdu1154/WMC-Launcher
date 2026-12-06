@@ -1112,6 +1112,59 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       fxSwitch('edgeFade', '页面贴边渐隐', '滚动到顶部/底部时内容逐渐淡出；关掉后内容始终完整显示。'),
     ].filter(Boolean));
 
+    /* ══════════════════════════════════════════════════════════════════════
+       ★ 第 225 轮：内存优化（参考 PCL2 的内存显示 + Verse 的一键清理）
+       ══════════════════════════════════════════════════════════════════════ */
+    const memBarWrap = el('div', { class: 'wmc-set__memBar' });
+    const memBarFill = el('div', { class: 'wmc-set__memFill' });
+    memBarWrap.append(memBarFill);
+    const memText = el('div', { class: 'wmc-set__memText', text: '读取中…' });
+    const memBtn = el('button', { class: 'wmc-btn wmc-btn--primary', attrs: { type: 'button' }, text: '立即优化' });
+    const memResult = el('div', { class: 'wmc-set__memResult', text: '' });
+
+    const refreshMem = async () => {
+      try {
+        const r = await window.wmc.tools.memoryInfo();
+        if (!r) return;
+        memBarFill.style.width = Math.min(100, r.usedPct) + '%';
+        memBarFill.dataset.level = r.usedPct >= 85 ? 'high' : (r.usedPct >= 65 ? 'mid' : 'low');
+        memText.textContent = `系统内存 ${r.usedPct}%（已用 ${r.usedMb} MB / 共 ${r.totalMb} MB）· 启动器 ${r.appMb} MB`;
+        memBarWrap.title = `可用 ${r.freeMb} MB`;
+      } catch { memText.textContent = '读取失败'; }
+    };
+
+    memBtn.addEventListener('click', async () => {
+      memBtn.disabled = true;
+      memResult.textContent = '正在优化…';
+      try {
+        const r = await window.wmc.tools.memoryOptimize();
+        if (r && r.ok) {
+          const parts = [];
+          if (r.cacheFreedMb) parts.push(`缓存 ${r.cacheFreedMb} MB`);
+          if (r.freedAppMb) parts.push(`启动器 ${r.freedAppMb} MB`);
+          memResult.textContent = parts.length
+            ? `已释放：${parts.join(' · ')}`
+            : '优化完成（当前没有可释放的缓存）';
+        } else {
+          memResult.textContent = '优化失败';
+        }
+        await refreshMem();
+      } catch (e) {
+        memResult.textContent = '优化失败：' + String(e?.message || e);
+      } finally {
+        memBtn.disabled = false;
+      }
+    });
+
+    const memBlock = el('div', { class: 'wmc-set__mem' }, [
+      memText,
+      memBarWrap,
+      el('div', { class: 'wmc-set__memRow' }, [memBtn, memResult]),
+    ]);
+    refreshMem();
+    const memTimer = setInterval(refreshMem, 4000);
+    cleanups.push(() => clearInterval(memTimer));
+
     /* ---- JVM 性能预设（第 206 轮） ---- */
     const jvmPresetsList = [
       { value: 'none', label: '关闭' },
@@ -1200,6 +1253,10 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       ], t('settings.personalHint')),
       /* ★ 第 206 轮：游戏性能（JVM 预设） */
       section('视觉特效', [fxBlock], '这些开关只影响界面观感，不改游戏本身。'),
+      section('内存', [
+        memBlock,
+        fxSwitch('memOptimizeOnLaunch', '启动游戏前自动优化一次', '勾选后每次启动游戏前清理缓存并释放内存，可能让启动慢 1-2 秒。'),
+      ], '显示系统内存占用；「立即优化」会清掉启动器缓存并触发垃圾回收。'),
       section('游戏性能', [
         row('JVM 优化', jvmSeg, 'G1GC 分代调优，减少游戏中途的 GC 卡顿。改完下次启动生效。'),
         el('div', { class: 'wmc-set__jvmHint', text: jvmHintText() }),

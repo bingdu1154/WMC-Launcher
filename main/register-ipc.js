@@ -19,7 +19,7 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const { ipcMain, dialog, shell, app, BrowserWindow, clipboard } = require('electron');
+const { ipcMain, dialog, shell, app, BrowserWindow, clipboard, session } = require('electron');
 
 const versions = require('./wmc-version-service.js');
 const modpack = require('./wmc-modpack-service.js');
@@ -104,6 +104,8 @@ const CHANNELS = {
   toolsDownload: 'wmc:tools:download',
   toolsDownloadProgress: 'wmc:tools:download:progress',
   toolsFavicon: 'wmc:tools:favicon',
+  memoryInfo: 'wmc:mem:info',
+  memoryOptimize: 'wmc:mem:optimize',
   downloadStart: 'wmc:download:start',
   downloadCancel: 'wmc:download:cancel',
   downloadProgress: 'wmc:download:progress',
@@ -1629,6 +1631,55 @@ const terracottaDl = require('./wmc-terracotta-download');
     });
     if (picked.canceled || !picked.filePaths?.length) return { ok: false, cancelled: true };
     return { ok: true, dir: picked.filePaths[0] };
+  });
+
+  /* ★ 第 225 轮：内存优化（参考 PCL2 的内存显示 + Verse 的一键清理）
+     · info：系统内存占用率 + 启动器自身占用
+     · optimize：清理 Electron 缓存 / 会话缓存，并触发一次 GC（若可用） */
+  const memSnapshot = () => {
+    const os = require('node:os');
+    const totalMb = Math.round(os.totalmem() / 1048576);
+    const freeMb = Math.round(os.freemem() / 1048576);
+    const usedMb = totalMb - freeMb;
+    const mem = process.memoryUsage();
+    return {
+      totalMb,
+      freeMb,
+      usedMb,
+      usedPct: totalMb ? Math.round((usedMb / totalMb) * 1000) / 10 : 0,
+      appMb: Math.round((mem.heapUsed + mem.external) / 1048576),
+      appRssMb: Math.round(mem.rss / 1048576),
+    };
+  };
+
+  handle(CHANNELS.memoryInfo, async () => memSnapshot());
+
+  handle(CHANNELS.memoryOptimize, async (event) => {
+    const before = memSnapshot();
+    const win = BrowserWindow.fromWebContents(event.sender);
+    let cacheFreed = 0;
+    try {
+      const ses = win ? win.webContents.session : session.defaultSession;
+      const size = await ses.getCacheSize();
+      await ses.clearCache();
+      await ses.clearCodeCaches({});
+      cacheFreed = Math.round(size / 1048576);
+    } catch { /* 忽略 */ }
+    /* 让渲染进程丢掉可回收的图层/图片缓存 */
+    try {
+      if (win) await win.webContents.executeJavaScript('window.gc && window.gc(); true');
+    } catch { /* 忽略 */ }
+    if (typeof global.gc === 'function') { try { global.gc(); } catch { /* 忽略 */ } }
+    await new Promise((r) => setTimeout(r, 300));
+    const after = memSnapshot();
+    return {
+      ok: true,
+      before,
+      after,
+      cacheFreedMb: cacheFreed,
+      freedAppMb: Math.max(0, before.appMb - after.appMb),
+      freedSystemMb: Math.max(0, before.freeMb ? (after.freeMb - before.freeMb) : 0),
+    };
   });
 
   /* 工具箱图标：主进程抓 favicon 转 data URL（渲染层受 CSP 限制，直连常常失败） */
