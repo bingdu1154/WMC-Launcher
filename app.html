@@ -116,7 +116,7 @@
           </div>
         </div>
       </div>
-      <div class="wmc-nav__version" data-wmc-user-version>WMC · v1.0.0</div>
+      <div class="wmc-nav__version" data-wmc-user-version>WMC</div>
     </div>
 
     <!-- ★ 第 141 轮：导航栏最下面的「反馈与建议」
@@ -321,6 +321,31 @@
   <!-- 安卓 WebView 桥：桌面端没有 WMCAndroid 时脚本自检退出 -->
   <script src="scripts/wmc-android-preload.js"></script>
   <script src="scripts/wmc-android.js"></script>
-<script type="module" src="scripts/app-shell.js"></script>
+<script>
+  /* 用动态 import 加载主模块：ES 模块的加载/求值错误能被 catch 到，
+     直接 <script type="module"> 失败时页面上什么都看不到（安卓上排查过很久）。 */
+  (function () {
+    function fail(msg) {
+      try {
+        var bar = document.getElementById('wmcBootError');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'wmcBootError';
+          bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999999;padding:12px 16px;'
+            + 'background:#C4453A;color:#fff;font:12px/1.65 system-ui,sans-serif;white-space:pre-wrap;'
+            + 'max-height:60vh;overflow:auto';
+          (document.body || document.documentElement).appendChild(bar);
+        }
+        bar.textContent = '启动失败：' + msg;
+      } catch (e) { /* 忽略 */ }
+    }
+    import('./scripts/app-shell.js').then(function () {
+      window.__wmcShellLoaded = true;
+    }).catch(function (e) {
+      fail((e && (e.message || e.stack)) || String(e));
+      console.error(e);
+    });
+  })();
+</script>
 </body>
 </html>
