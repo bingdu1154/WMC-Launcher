@@ -5,6 +5,20 @@
      否则会禁用右键菜单、拦截返回键等（桌面不需要）。 */
   if (typeof WMCAndroid === 'undefined' || !WMCAndroid.invoke) return;
   document.documentElement.classList.add('is-android');
+
+  /* 样式表要求选择器以 .wmc- 开头，所以作用域节点也要带上 is-android */
+  function markScopes() {
+    try {
+      var list = document.querySelectorAll('.wmc-scope');
+      for (var i = 0; i < list.length; i++) list[i].classList.add('is-android');
+    } catch (e) { }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', markScopes);
+  } else {
+    markScopes();
+  }
+  setInterval(markScopes, 1500);
   try {
     if (!localStorage.getItem('wmc-locale')) localStorage.setItem('wmc-locale', 'zh-CN');
   } catch (e) { }

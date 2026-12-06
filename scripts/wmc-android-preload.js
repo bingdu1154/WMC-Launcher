@@ -184,6 +184,11 @@ contextBridge.exposeInMainWorld('wmc', {
     install: () => invoke('wmc:game:runtime-install'),
   },
 
+  /* 启动游戏（安卓：交给 FCL 内核的 GameActivity） */
+  gameAndroid: {
+    launch: (opts) => invoke('wmc:game:launch-android', opts || {}),
+  },
+
   /* ---------------------------------------------------------------- Java（检测 / 下载到启动器 runtime / 手动选择） */
   java: {
     /** 入参：{ refresh?: boolean, needMajor?: number } → { items, count, best, search, note } */

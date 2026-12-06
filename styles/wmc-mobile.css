@@ -254,3 +254,11 @@
   line-height: 1.6;
   color: rgba(35, 32, 28, 0.66);
 }
+
+
+/* =============================================================================
+   安卓：隐藏桌面窗口按钮（最小化/最大化/关闭）—— 手机上没有意义，且会误触
+   ========================================================================== */
+.wmc-scope.is-android .wmc-winbtn[data-wmc-win="minimize"],
+.wmc-scope.is-android .wmc-winbtn[data-wmc-win="maximize"],
+.wmc-scope.is-android .wmc-winbtn[data-wmc-win="close"] { display: none !important; }
