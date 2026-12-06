@@ -151,7 +151,8 @@ function syncGlass(prefs) {
       glassTargetKey = '';
     }
     document.documentElement.style.setProperty('--glass-blur', '0px');
-    document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => el.style.removeProperty('background'));
+    document.querySelectorAll('.wmc-app__nav, .wmc-topbar, .wmc-panel, .wmc-set__section, .wmc-card, .wmc-tools__card')
+      .forEach((el) => el.style.removeProperty('background'));
     return;
   }
 
@@ -163,7 +164,7 @@ function syncGlass(prefs) {
   /* 透明度真实驱动底色：0% → 几乎不透明(94)，100% → 明显通透(55)。
      之前只影响滤镜 saturate，肉眼几乎看不出来，所以"调了没反应"。 */
   const tintPct = Math.round(94 - alpha * 39);
-  document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => {
+  document.querySelectorAll('.wmc-app__nav, .wmc-topbar, .wmc-panel, .wmc-set__section, .wmc-card, .wmc-tools__card').forEach((el) => {
     el.style.setProperty('background',
       `color-mix(in srgb, var(--wmc-paper) ${tintPct}%, transparent)`, 'important');
   });

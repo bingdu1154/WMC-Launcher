@@ -96,14 +96,7 @@
   background: rgba(255, 255, 255, calc(0.14 + var(--wmc-glass-alpha, 0.5) * 0.34)) !important;
 }
 
-.wmc-scope.is-glass .wmc-panel,
-.wmc-scope.is-glass .wmc-card,
-.wmc-scope.is-glass .wmc-set__section,
-.wmc-scope.is-glass .wmc-tools__card {
-  /* 下限 0.86：哪怕「玻璃透明度」拉到 0%，文字也必须读得清 */
-  background: color-mix(in srgb, var(--wmc-paper) 86%, transparent) !important;
-  border-color: var(--wmc-line) !important;
-}
+
 
 
 /* 深色主题下用黑底浓度，避免玻璃发灰 */
@@ -115,12 +108,7 @@
   background: rgba(20, 22, 21, calc(0.34 + var(--wmc-glass-alpha, 0.5) * 0.40)) !important;
 }
 
-.wmc-scope.is-glass.is-dark .wmc-panel,
-.wmc-scope.is-glass.is-dark .wmc-card,
-.wmc-scope.is-glass.is-dark .wmc-set__section,
-.wmc-scope.is-glass.is-dark .wmc-tools__card {
-  background: color-mix(in srgb, var(--wmc-ink) 14%, transparent) !important;
-}
+
 
 
 } /* end @layer */
