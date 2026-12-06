@@ -206,6 +206,16 @@ export function createShell(root, options = {}) {
        这里统一给「名字里带 __list 或 __grid 的容器」挂 .wmc-stagger。
        先摘再挂 + 强制重排，保证每次进页都重新播一遍。 */
     requestAnimationFrame(() => {
+      /* ★ 第 210 轮（用户要求「每个页面都要有过渡动画」）：
+         整页进入动画原来只挂在 pageHost 上，页面自己的 .wmc-page 不透明底会盖住它，
+         看起来像"没动画"。这里给页面本体也挂一次，保证每页都能看到淡入上浮。 */
+      const pageEl = hooks.pageHost.querySelector('.wmc-page');
+      if (pageEl) {
+        pageEl.classList.remove('wmc-pageIn');
+        void pageEl.offsetWidth;
+        pageEl.classList.add('wmc-pageIn');
+      }
+
       hooks.pageHost.querySelectorAll('[class*="__list"], [class*="__grid"]').forEach((node) => {
         /* 只处理有直接子元素的容器，空列表不用动 */
         if (!node.firstElementChild) return;
@@ -222,6 +232,12 @@ export function createShell(root, options = {}) {
     } else {
       hooks.pageHost.append(placeholder(PENDING[id] || { task: '后续任务', text: '该页面尚未实现。' }));
     }
+    /* ★ 第 210 轮：导航完成后广播一次，让「自定义标题」等装饰模块重新套用。
+       否则首页重绘会把用户自定义的标题覆盖回 WMC，必须重启才生效（用户实测）。 */
+    try {
+      window.dispatchEvent(new CustomEvent('wmc:navigate', { detail: { id } }));
+    } catch { /* 忽略 */ }
+
     return currentId;
   }
 

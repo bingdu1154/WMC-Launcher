@@ -1227,20 +1227,45 @@ const terracottaDl = require('./wmc-terracotta-download');
     const src = picked.filePaths[0];
     /* ★ 第 198 轮（用户实测）：直接引用原路径的话，用户把原文件删了背景就没了。
        正确做法：**复制到启动器目录**下（background/），之后只认副本。 */
-    const bgDir = path.join(launcherDir, 'background');
-    fs.mkdirSync(bgDir, { recursive: true });
     const ext = path.extname(src).toLowerCase() || (isVideo ? '.mp4' : (isAudio ? '.mp3' : '.png'));
-    const dest = path.join(bgDir, (isAudio ? 'bg-audio' : (isVideo ? 'bg-video' : 'bg-image')) + ext);
-    fs.copyFileSync(src, dest);
-    /* 换类型时清掉旧副本，避免目录里堆一堆没用的文件 */
-    try {
-      for (const f of fs.readdirSync(bgDir)) {
-        const full = path.join(bgDir, f);
-        if (full !== dest && /^bg-(image|video|audio)\./i.test(f)) fs.rmSync(full, { force: true });
+    const baseName = (isAudio ? 'bg-audio' : (isVideo ? 'bg-video' : 'bg-image')) + ext;
+
+    /* ★ 第 210 轮（用户实测：删掉原文件、重启后背景就没了）：
+       优先复制到**启动器根目录**（绿色版语义，最符合用户预期）；
+       但如果装在 Program Files 这类只读位置，写会失败 —— 这时退到用户数据目录，
+       保证无论装在哪，文件都有一份自己的副本。 */
+    const candidates = [
+      path.join(launcherDir, 'background'),
+      path.join(userDataDir, 'background'),
+    ];
+    let dest = '';
+    let lastErr = null;
+    for (const dir of candidates) {
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        const target = path.join(dir, baseName);
+        fs.copyFileSync(src, target);
+        /* 验证真的写进去了 */
+        if (!fs.existsSync(target) || fs.statSync(target).size === 0) throw new Error('副本为空');
+        dest = target;
+        /* 清掉同目录下的旧副本 */
+        try {
+          for (const f of fs.readdirSync(dir)) {
+            const full = path.join(dir, f);
+            if (full !== dest && /^bg-(image|video|audio)\./i.test(f)) fs.rmSync(full, { force: true });
+          }
+        } catch { /* 忽略 */ }
+        break;
+      } catch (e) {
+        lastErr = e;
       }
-    } catch { /* 忽略 */ }
+    }
+    if (!dest) {
+      throw new Error('无法保存背景文件（启动器目录和用户目录都不可写）：' + String(lastErr?.message || ''));
+    }
     let size = 0;
     try { size = fs.statSync(dest).size; } catch { /* 忽略 */ }
+    console.log(`[WMC] 背景文件已保存：${dest} (${size} bytes)`);
     return { ok: true, path: dest, name: path.basename(dest), source: src, size };
   });
 

@@ -52,4 +52,28 @@ export function mountCustomTitle() {
   started = true;
   applyCustomTitle();
   try { onPrefsChange((p) => applyCustomTitle(p)); } catch { /* 忽略 */ }
+
+  /* 每次切页/重绘后再套一次：首页重绘会把标题写回 WMC（用户实测要重启才生效） */
+  const reapply = () => {
+    /* 等这一帧的 DOM 落定再改，避免被页面自己的渲染覆盖 */
+    requestAnimationFrame(() => applyCustomTitle());
+  };
+  window.addEventListener('wmc:navigate', reapply);
+  window.addEventListener('focus', reapply);
+  /* 兜底：Observe 页面容器，页面内容重建时补一次（轻量，只有变化才触发） */
+  try {
+    const host = document.querySelector('[data-wmc-page-host]');
+    if (host && typeof MutationObserver !== 'undefined') {
+      let scheduled = false;
+      const mo = new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+          scheduled = false;
+          applyCustomTitle();
+        });
+      });
+      mo.observe(host, { childList: true, subtree: true });
+    }
+  } catch { /* 忽略 */ }
 }

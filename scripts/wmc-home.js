@@ -86,6 +86,13 @@ export async function mountHome(host, { bridge, shell } = {}) {
   if (!host) throw new Error('mountHome: 缺少宿主节点');
   if (!bridge) throw new Error('mountHome: 缺少 bridge');
 
+  /* ★ 第 210 轮：首页是模板克隆出来的，每次导航都会得到默认的「WMC」大字。
+     这里在装配时立刻按偏好覆盖一次，否则用户自定义标题要重启才生效。 */
+  try {
+    const { applyCustomTitle } = await import('./wmc-custom-title.js');
+    applyCustomTitle();
+  } catch { /* 忽略 */ }
+
   const hooks = {
     sub: qs(host, '[data-wmc-hero-sub]'),
     version: qs(host, '[data-wmc-hero-version]'),
@@ -110,11 +117,24 @@ export async function mountHome(host, { bridge, shell } = {}) {
 
   /* ---------------------------------------------------------------- 数据 */
   let config = await bridge.configGet();
-  const [system, javaList, account] = await Promise.all([
-    bridge.systemInfo(),
-    bridge.javaList(false),
-    bridge.account(),
-  ]);
+
+  /* ★ 第 210 轮（用户反馈「首页加载慢」）：
+     原来首屏要等三类扫描全部回来才渲染 —— javaList 会扫磁盘上的 Java，
+     systemInfo 读内存信息，慢的时候要一秒多，页面就一直是白屏。
+     现在先渲染骨架（占位值），数据到了再补一次，首屏立即可见。 */
+  let system = {};
+  let javaList = [];
+  let account = null;
+  const homeDataReady = Promise.all([
+    bridge.systemInfo().catch(() => ({})),
+    bridge.javaList(false).catch(() => []),
+    bridge.account().catch(() => null),
+  ]).then(([s, j, a]) => {
+    system = s || {};
+    javaList = Array.isArray(j) ? j : [];
+    account = a || null;
+    try { render(); } catch { /* 渲染还没建好就等下一轮 */ }
+  }).catch(() => { /* 忽略 */ });
 
   const memory = Number(config?.maxMemoryMb) || 0;
   const java = Array.isArray(javaList) && javaList.length ? javaList[0] : null;
@@ -288,6 +308,7 @@ export async function mountHome(host, { bridge, shell } = {}) {
     hooks.launch.textContent = '正在准备…';
     try {
       // 启动的就是当前下拉选中的版本（主进程按 id 解析 versions/<id>/ 再拼命令行）
+      await homeDataReady;   /* 账号可能还没回来 */
       const result = await bridge.launchGame({ version: state.version, account: account?.id });
       if (result?.started === false && result.code === 'NO_JAVA') {
         // Java 缺失：拦截并用模态框引导（自动下载到启动器 runtime / 手动选择 / 取消）
