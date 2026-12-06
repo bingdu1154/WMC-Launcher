@@ -74,111 +74,6 @@
 .wmc-topbar .wmc-pageTitle__en,
 .wmc-topbar .wmc-pageTitle__cn { color: var(--wmc-ink) !important; }
 
-/* =============================================================================
-   简约导航：窄导轨 ↔ 完整侧栏
-   -----------------------------------------------------------------------------
-   第 216 轮返工：上一版把导航改成 position: fixed 浮层，结果网格第一列变 0、
-   主体被挤成一条竖线（用户截图），顶栏按钮也压住了标题。
-   现在导航**始终在文档流里**，只是宽度在 64px 与 200px 之间切换 ——
-   结构不会坏，观感也符合「收起为导轨」的意图。
-   ========================================================================== */
-
-.wmc-navToggle { display: none; }
-
-.wmc-scope.is-nav-compact .wmc-navToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: 0 0 auto;
-  height: 28px;
-  padding: 0 10px;
-  margin-right: 10px;
-  border: 1px solid var(--wmc-line);
-  border-radius: 8px;
-  background: var(--wmc-paper);
-  color: var(--wmc-ink-2);
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.wmc-scope.is-nav-compact .wmc-navToggle:hover { color: var(--wmc-ink); }
-.wmc-navToggle__text { font-size: 12px; line-height: 1; }
-.wmc-navToggle__caret { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
-.wmc-scope.is-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }
-
-
-/* 导轨里：隐藏文字，只留图标，居中 */
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__label,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__group,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brandText,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userName,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__state,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__version,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__badge,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__feedbackText { display: none !important; }
-
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__item {
-  width: 42px;
-  height: 40px;
-  margin: 3px auto;
-  padding: 0 !important;
-  justify-content: center !important;
-}
-
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brand,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userTop { justify-content: center; }
-
-/* 顶栏：按钮不压缩，标题不被压住 */
-.wmc-scope.is-nav-compact .wmc-topbar { padding-left: 0 !important; gap: 8px; }
-.wmc-topbar .wmc-pageTitle { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-.wmc-topbar .wmc-pageTitle__cn { white-space: nowrap; }
-
-/* 彻底删掉上一版的 fixed 浮层规则 */
-
-
-} /* end @layer */
-
-/* =============================================================================
-   简约导航抽屉 · 未分层覆盖
-   -----------------------------------------------------------------------------
-   为什么放这里：CSS 层叠里「未分层规则」优先于任何 @layer 内的规则，
-   而 !important 在分层间的顺序又是反的 —— 之前放在 layer 里，
-   开合状态会被其它层反复压回去（实测 opacity 一直是 0）。
-   这里不带 !important，靠"未分层"拿到稳定优先级。
-   ========================================================================== */
-
-/* 导轨模式下导航始终可见（不做位移/淡出），宽度由 JS 内联控制 */
-
-/* =============================================================================
-   简约导航的布局（未分层）
-   -----------------------------------------------------------------------------
-   为什么必须放层外：CSS 层叠里 @layer 之间是「后声明者优先」，
-   基础 .wmc-app 规则在 shell 层里，我把覆盖写在 effects 层反而被压住 ——
-   实测侧栏宽度变成 64px、但网格列仍是 224px，页面右侧留出空白。
-   未分层规则优先于所有分层规则，这里放布局最稳。
-   ========================================================================== */
-
-.wmc-scope.is-nav-compact .wmc-app {
-  grid-template-columns: 64px minmax(0, 1fr);
-}
-
-.wmc-scope.is-nav-compact.is-nav-open .wmc-app {
-  grid-template-columns: 200px minmax(0, 1fr);
-}
-
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-app__nav { width: 64px; }
-.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav { width: 200px; }
-
-/* =============================================================================
-   页面贴边渐隐（未分层，参考 VersePc2 的 glass-page-fade.js 曲线）
-   -----------------------------------------------------------------------------
-   顶部 10px 全透明 → 56px 完全不透明；底部 44px 渐隐带。
-   中间用加速曲线（0.04/0.2/0.49/0.77/1），越靠边变化越快。
-   ========================================================================== */
-
-
-
 /* 玻璃开启标记（真正的折射由 SVG 滤镜接管，这里保证类名有定义） */
 .wmc-scope.is-glass .wmc-app__nav { will-change: backdrop-filter; }
 
@@ -225,3 +120,172 @@
   background: rgba(30, 33, 32, calc(0.40 + var(--wmc-glass-alpha, 0.5) * 0.40)) !important;
   border-color: rgba(255, 255, 255, calc(0.06 + var(--wmc-glass-alpha, 0.5) * 0.20)) !important;
 }
+
+} /* end @layer */
+
+/* =============================================================================
+   简约导航：悬浮胶囊（照抄 VersePc2 · frontend/public/css/layout.css）
+   -----------------------------------------------------------------------------
+   规格与原实现一致：
+     · 胶囊 left 8px / top 68px / 宽 72px / padding 12px 0 / 圆角 999px
+     · 收起 = max-height 0 + opacity 0，展开 = min(100vh-80px, 640px)
+     · 背景为白渐变 + backdrop-filter: blur(var(--glass-blur)*2) saturate(1.9)
+     · ::before 斜向高光、::after 上下边缘高光（模拟玻璃厚度）
+     · 导航按钮 48px 圆形
+   ========================================================================== */
+
+.wmc-scope.is-nav-capsule .wmc-app__nav {
+  position: fixed !important;
+  left: 8px;
+  top: 68px;
+  width: 72px;
+  max-height: 0;
+  padding: 12px 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(249, 250, 253, 0.94), rgba(243, 245, 249, 0.92));
+  backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 2)) saturate(1.9) brightness(1.03);
+  -webkit-backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 2)) saturate(1.9) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 -1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+    0 18px 40px rgba(0, 0, 0, 0.14),
+    0 6px 16px rgba(0, 0, 0, 0.08);
+  z-index: 100000;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: max-height 0.26s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+}
+
+.wmc-scope.is-nav-capsule .wmc-app__nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 44%);
+}
+
+.wmc-scope.is-nav-capsule .wmc-app__nav::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0) 16%,
+    rgba(255, 255, 255, 0) 84%,
+    rgba(255, 255, 255, 0.2) 100%);
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+
+.wmc-nav-open .wmc-scope.is-nav-capsule .wmc-app__nav {
+  max-height: 640px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* 胶囊内：48px 圆形按钮，只留图标 */
+.wmc-scope.is-nav-capsule .wmc-nav__item {
+  width: 48px !important;
+  height: 48px !important;
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, var(--wmc-ink) 8%, transparent) !important;
+  position: relative;
+  z-index: 1;
+}
+
+.wmc-scope.is-nav-capsule .wmc-nav__item.wmc-nav__item--active {
+  background: var(--wmc-ink) !important;
+  color: var(--wmc-paper) !important;
+}
+
+.wmc-scope.is-nav-capsule .wmc-nav__item.wmc-nav__item--active .wmc-nav__icon { color: var(--wmc-paper) !important; }
+
+.wmc-scope.is-nav-capsule .wmc-nav__label,
+.wmc-scope.is-nav-capsule .wmc-nav__group,
+.wmc-scope.is-nav-capsule .wmc-nav__badge,
+.wmc-scope.is-nav-capsule .wmc-nav__version,
+.wmc-scope.is-nav-capsule .wmc-nav__userName,
+.wmc-scope.is-nav-capsule .wmc-nav__state,
+.wmc-scope.is-nav-capsule .wmc-nav__feedbackText,
+.wmc-scope.is-nav-capsule .wmc-nav__brandText { display: none !important; }
+
+.wmc-scope.is-nav-capsule .wmc-nav__brand,
+.wmc-scope.is-nav-capsule .wmc-nav__userTop { justify-content: center; }
+.wmc-scope.is-nav-capsule .wmc-nav__version { display: none; }
+
+/* 圆形开关按钮：内容区左上角常驻（对应原实现的菜单按钮） */
+.wmc-scope.is-nav-capsule .wmc-navToggle {
+  position: fixed;
+  left: 10px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  z-index: 100001;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--wmc-paper) 88%, transparent);
+  border: 1px solid var(--wmc-line);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.wmc-scope.is-nav-capsule .wmc-navToggle__text { display: none; }
+.wmc-scope.is-nav-capsule .wmc-topbar { padding-left: 58px !important; }
+
+/* 展开状态标记（样式主体在 body.wmc-nav-open 上） */
+.wmc-scope.is-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }
+
+/* =============================================================================
+   简约导航 · 窄导轨（当前启用）
+   -----------------------------------------------------------------------------
+   胶囊版（上面那组 is-nav-capsule 规则）在本机测试里 max-height 始终算成 0，
+   展不开，属于"发出去就是坏的"，所以先停用，改用这条验证通过的导轨。
+   ========================================================================== */
+
+.wmc-scope.is-nav-compact .wmc-app__nav { width: 64px; }
+.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav { width: 200px; }
+
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__label,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__group,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brandText,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userName,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__state,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__badge,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__feedbackText { display: none !important; }
+
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__item {
+  width: 42px; height: 40px; margin: 3px auto; padding: 0 !important; justify-content: center !important;
+}
+
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brand,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userTop { justify-content: center; }
+
+.wmc-scope.is-nav-compact .wmc-navToggle {
+  display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+  height: 28px; padding: 0 10px; margin-right: 10px;
+  border: 1px solid var(--wmc-line); border-radius: 8px;
+  background: var(--wmc-paper); color: var(--wmc-ink-2);
+  font-size: 12px; white-space: nowrap; cursor: pointer;
+}
+.wmc-scope.is-nav-compact .wmc-navToggle__text { font-size: 12px; }

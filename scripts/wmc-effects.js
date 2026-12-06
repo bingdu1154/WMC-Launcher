@@ -201,26 +201,16 @@ export function applyNavLayout(open) {
   let compact = false;
   try { compact = readPrefs().navCompact === true; } catch { compact = false; }
 
-  const clear = (el) => {
-    ['position', 'top', 'left', 'bottom', 'width', 'z-index', 'box-shadow',
-      'transform', 'opacity', 'pointer-events', 'border-radius', 'transition']
-      .forEach((k) => el.style.removeProperty(k));
-  };
-
   if (!compact) {
     app.style.removeProperty('grid-template-columns');
-    clear(nav);
-    const body = document.querySelector('.wmc-appBody');
-    if (body) body.style.removeProperty('padding-left');
+    nav.style.removeProperty('width');
+    document.body.classList.remove('wmc-nav-open');
     return;
   }
 
-  /* 简约导航：窄导轨（64px）/ 展开（200px），导航始终在文档流里 ——
-     不脱离流就不会把内容挤坏（这是上一版浮层出问题的根因）。 */
-  const cols = open ? '200px minmax(0, 1fr)' : '64px minmax(0, 1fr)';
-  app.style.setProperty('grid-template-columns', cols, 'important');
-  clear(nav);
+  app.style.setProperty('grid-template-columns', (open ? '200px' : '64px') + ' minmax(0, 1fr)', 'important');
   nav.style.setProperty('width', open ? '200px' : '64px', 'important');
+  document.body.classList.toggle('wmc-nav-open', open === true);
 }
 
 /* ---------------------------------------------------------------- 总入口 */

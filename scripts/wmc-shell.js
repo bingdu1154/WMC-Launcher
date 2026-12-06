@@ -143,31 +143,9 @@ export function createShell(root, options = {}) {
         nav.style.removeProperty('pointer-events');
         return;
       }
-      /* 直接作用于文档里所有导航节点：不再依赖 scope 引用的正确性
-         （实测用捕获的 scope 查询有时拿不到节点，导致状态不生效） */
-      const paint = () => {
-        try { window.__wmcApplyNavLayout && window.__wmcApplyNavLayout(scope.classList.contains('is-nav-open')); } catch { /* 忽略 */ }
-        const isOpen = scope.classList.contains('is-nav-open');
-        const compact = scope.classList.contains('is-nav-compact');
-        const nodes = document.querySelectorAll('.wmc-app__nav');
-        nodes.forEach((el) => {
-          if (!compact) {
-            el.style.removeProperty('display');
-            el.style.removeProperty('transform');
-            el.style.removeProperty('opacity');
-            el.style.removeProperty('pointer-events');
-            return;
-          }
-          el.style.setProperty('transform', isOpen ? 'translateY(0)' : 'translateY(-14px)', 'important');
-          el.style.setProperty('opacity', isOpen ? '1' : '0', 'important');
-          el.style.setProperty('pointer-events', isOpen ? 'auto' : 'none', 'important');
-        });
-      };
-      paint();
-      /* 页面重绘可能替换掉导航节点，随后几个时间点再补，避免状态被重置 */
-      requestAnimationFrame(paint);
-      setTimeout(paint, 120);
-      setTimeout(paint, 420);
+      /* 展开/收起只切 body 类，样式全在 CSS（照抄 Verse 的 max-height 胶囊） */
+      document.body.classList.toggle('wmc-nav-open', scope.classList.contains('is-nav-open'));
+      try { window.__wmcApplyNavLayout && window.__wmcApplyNavLayout(scope.classList.contains('is-nav-open')); } catch { /* 忽略 */ }
     };
     hooks.navToggle.addEventListener('click', (e) => {
       e.stopPropagation();
