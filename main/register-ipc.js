@@ -1740,7 +1740,7 @@ Get-Process | Where-Object { $_.WorkingSet64 -gt 80MB -and $_.Id -ne $PID } | Fo
       '  }',
       '}',
       "$mb = [int64]($freed / 1MB)",
-      "Set-Content -Path '" + marker.replace(chr(92), '/') + "' -Value $mb -Encoding utf8",
+      "Set-Content -Path '" + marker.split(String.fromCharCode(92)).join('/') + "' -Value $mb -Encoding utf8",
       '',
     ]
     try {
