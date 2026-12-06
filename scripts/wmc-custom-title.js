@@ -35,9 +35,15 @@ export function applyCustomTitle(prefs) {
   const eyebrow = document.querySelector('.wmc-hero__eyebrow');
   const brand = document.querySelector('.wmc-nav__brandName');
 
-  if (hero) hero.textContent = custom || DEFAULTS.hero;
-  if (eyebrow) eyebrow.textContent = custom ? 'MY LAUNCHER' : DEFAULTS.eyebrow;
-  if (brand) brand.textContent = custom || DEFAULTS.brand;
+  /* ★ 第 212 轮：只在文字真的不同才写。
+     否则 MutationObserver 会被自己写的 textContent 再次触发 → 每帧重复改 DOM，
+     applyPrefs 被拖到 700ms 一次（实测），整个设置页都卡。 */
+  const setText = (node, value) => {
+    if (node && node.textContent !== value) node.textContent = value;
+  };
+  setText(hero, custom || DEFAULTS.hero);
+  setText(eyebrow, custom ? 'MY LAUNCHER' : DEFAULTS.eyebrow);
+  setText(brand, custom || DEFAULTS.brand);
 
   /* 标题过长时缩小一点，避免撑破版面 */
   if (hero) {

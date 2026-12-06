@@ -184,6 +184,7 @@ export async function applyBackground(prefs) {
   layer.classList.remove('is-off');
   if (scope) scope.classList.add('has-bg');
 
+
   /* ★ 第 199 轮（用户实测：换了视频旧声音还在 / 调音量没用）：
      以前换类型时直接 append，旧元素没清 —— querySelector 拿到的还是旧 video，
      音量/静音都设在旧元素上，新元素反而没有。
@@ -238,6 +239,12 @@ export async function applyBackground(prefs) {
   }
   /* 压暗：用 CSS 变量控制，滑块实时改不用重绘整层 */
   layer.style.setProperty('--wmc-bg-dim', String(Number(p.bgDim ?? 0.34)));
+
+  /* ★ 第 212 轮：进入动画必须放在**最后**。
+     之前放在前面，随后 clearLayer 会把 className 重置，动画类直接被抹掉（实测没动画）。 */
+  layer.classList.remove('is-entering');
+  void layer.offsetWidth;
+  layer.classList.add('is-entering');
 }
 
 async function loadPanorama() {
@@ -261,7 +268,23 @@ export function mountBackground() {
   if (started) return;
   started = true;
 
-  const run = () => { applyBackground().catch(() => { /* 背景失败不影响使用 */ }); };
+  /* ★ 第 211 轮（用户反馈「拖主题色/改设置会卡」）：
+     以前任何偏好变化（哪怕只是主色）都会**重建整个背景层** ——
+     拖动取色器时每移动一次就重建图片/视频/全景，必然卡。
+     现在只比较「背景相关字段」，没变就什么都不做。 */
+  let lastSig = '';
+  const bgSig = (p) => [
+    p.bgKind, p.bgImage, p.bgVideo, p.panoTheme, p.panoSpeed, p.panoFollow,
+    p.panoUseGame, p.bgDim,
+  ].join('|');
+
+  const run = () => {
+    const p = readPrefs();
+    const sig = bgSig(p);
+    if (sig === lastSig) return;      // 背景没变 → 直接返回
+    lastSig = sig;
+    applyBackground(p).catch(() => { /* 背景失败不影响使用 */ });
+  };
   run();
 
   /* 偏好一变就重绘（设置页写入后立刻生效） */

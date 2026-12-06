@@ -685,12 +685,19 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     /* 拖动取色器时**不能整页重绘** —— render() 会把 input 换掉，
        原生取色面板立刻关闭，颜色根本拖不动。
        所以这里只写偏好 + 套用样式，不重建页面。 */
+    /* ★ 第 211 轮：拖动取色器时 input 事件一帧能来好几次，
+       每次都跑 applyPrefs（遍历所有 scope、写十几个变量）会明显卡。
+       这里用 requestAnimationFrame 合帧，最多每帧应用一次。 */
+    let bgRaf = 0;
     cleanups.push(on(colorInput, 'input', () => {
       const hex = String(colorInput.value || '').toLowerCase();
       colorVal.textContent = hex.toUpperCase();
-      /* 自定义模式：这个颜色是**背景**，不是按钮色 */
-      writePrefs({ ...readPrefs(), customBg: hex, theme: 'custom' });
-      applyPrefs();
+      if (bgRaf) return;
+      bgRaf = requestAnimationFrame(() => {
+        bgRaf = 0;
+        writePrefs({ ...readPrefs(), customBg: hex, theme: 'custom' });
+        applyPrefs();
+      });
     }));
     /* 松手后再重绘一次，把卡片上的圆点同步成新颜色 */
     cleanups.push(on(colorInput, 'change', () => {

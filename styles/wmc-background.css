@@ -109,15 +109,13 @@
   background: linear-gradient(180deg,
     rgba(39, 44, 48, 0.62),
     rgba(30, 34, 37, 0.52)) !important;
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  /* ★ 第 211 轮：去掉 backdrop-filter —— 它每帧都要重新采样背景，
+     拖取色器/滚动时会明显掉帧（用户实测「卡」）。纯半透明观感差别很小。 */
   border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
 }
 
 .wmc-scope.has-bg .wmc-topbar {
-  background: rgba(252, 251, 248, 0.72) !important;
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  background: rgba(252, 251, 248, 0.82) !important;
 }
 
 /* 深色主题下顶栏用深底，否则白得刺眼 */
@@ -156,17 +154,14 @@
    ========================================================================== */
 
 .wmc-scope.has-bg .wmc-rc__pager {
-  background: color-mix(in srgb, var(--wmc-paper) 55%, transparent) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--wmc-paper) 68%, transparent) !important;
+  /* 分页条也不做模糊了：它贴在滚动容器底部，滚动时每个分页按钮都模糊会很卡 */
   border-top-color: rgba(255, 255, 255, 0.14);
 }
 
 /* 分页按钮本身也要跟着透一点，否则一堆实心小方块 */
 .wmc-scope.has-bg .wmc-rc__page {
-  background: color-mix(in srgb, var(--wmc-paper) 55%, transparent) !important;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--wmc-paper) 60%, transparent) !important;
 }
 
 .wmc-scope.has-bg .wmc-rc__page.is-active {
@@ -184,3 +179,25 @@
   height: 100%;
   display: block;
 }
+
+
+/* =============================================================================
+   背景进入动画（第 211 轮 · 用户要求「从上面缓缓进入」）
+   ========================================================================== */
+@keyframes wmcBgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wmc-bgLayer.is-entering {
+  animation: wmcBgEnter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 关掉动效时不要播 */
+.wmc-scope.is-no-motion .wmc-bgLayer.is-entering { animation-duration: 1ms; }
