@@ -283,6 +283,7 @@ contextBridge.exposeInMainWorld('wmc', {
   /* 工具箱：下载自定义文件（第 224 轮） */
   tools: {
     pickDir: () => invoke('wmc:tools:pick-dir'),
+    favicon: (domain) => invoke('wmc:tools:favicon', { domain }),
     download: (opts) => invoke('wmc:tools:download', opts || {}),
     onProgress: (cb) => {
       const ch = 'wmc:tools:download:progress';

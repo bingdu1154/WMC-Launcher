@@ -27,39 +27,37 @@ export function mountTools(host, { bridge } = {}) {
   /* 点卡片 → 系统浏览器打开 */
   const openUrl = async (url) => {
     try {
-      if (bridge && typeof bridge.openPath === 'function') {
-        const r = await bridge.openPath({ url });
-        if (r && r.ok === false) throw new Error(r.reason || '打开失败');
-        return;
+      const opener = bridge && bridge.shell && bridge.shell.openUrl;
+      if (typeof opener === 'function') {
+        const r = await opener(url);
+        if (r && r.ok !== false) return;
       }
     } catch { /* 落到下面 */ }
     try { window.open(url, '_blank'); } catch { /* 忽略 */ }
   };
 
   /* 图标：优先 Google favicon，失败退回首字母色块（离线也能看） */
+  /* 图标：优先用打包进安装包的本地 favicon（离线可用），没有就显示首字母。
+     原因：Google/DDG 图标服务在国内基本不可达，主进程抓取也经常失败。 */
   const icon = (item) => {
     const box = el('div', { class: 'wmc-toolbox__icon' });
     const letter = el('span', { class: 'wmc-toolbox__letter', text: (item.name || '?').slice(0, 1).toUpperCase() });
-    const img = el('img', {
-      class: 'wmc-toolbox__img',
-      attrs: { alt: '', loading: 'lazy' },
-    });
-    const sources = [
-      'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(item.domain || ''),
-      'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(item.domain || '') + '.ico',
-      'https://' + (item.domain || '') + '/favicon.ico',
-    ];
-    let idx = 0;
-    const tryNext = () => {
-      if (idx >= sources.length) { img.style.display = 'none'; return; }
-      img.src = sources[idx++];
-    };
-    img.addEventListener('load', () => {
-      img.classList.add('is-ready');
-      letter.style.display = 'none';
-    });
-    img.addEventListener('error', tryNext);
-    tryNext();
+    const img = el('img', { class: 'wmc-toolbox__img', attrs: { alt: '', loading: 'lazy' } });
+    const domain = String(item.domain || '').trim();
+    if (domain) {
+      img.addEventListener('load', () => {
+        img.classList.add('is-ready');
+        letter.style.display = 'none';
+      });
+      img.addEventListener('error', () => { img.style.display = 'none'; });
+      img.src = 'assets/toolbox/' + domain + '.ico';
+      /* 少数站点抓到的是 png，加载失败再换一次后缀 */
+      img.dataset.fallback = 'assets/toolbox/' + domain + '.png';
+      img.addEventListener('error', function once() {
+        const fb = img.dataset.fallback;
+        if (fb && img.src.indexOf('.png') === -1) { img.src = fb; }
+      });
+    }
     box.append(letter, img);
     return box;
   };
@@ -105,8 +103,13 @@ export function mountTools(host, { bridge } = {}) {
 
   pickBtn.addEventListener('click', async () => {
     try {
-      const r = await bridge.tools.pickDir();
-      if (r && r.ok && r.dir) dirInput.value = r.dir;
+      const r = (bridge.shell && typeof bridge.shell.pickDirectory === 'function')
+        ? await bridge.shell.pickDirectory({ initial: dirInput.value.trim() || undefined })
+        : await bridge.tools.pickDir();
+      /* 两个入口返回结构不同：shell 返回路径字符串，tools 返回 {ok,dir} */
+      const dir = typeof r === 'string' ? r : (r && r.ok ? r.dir : '');
+      if (dir) dirInput.value = dir;
+      else status.textContent = '没有选择目录';
     } catch (e) { status.textContent = '选择失败：' + String(e?.message || e); }
   });
 

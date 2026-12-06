@@ -103,6 +103,7 @@ const CHANNELS = {
   toolsPickDir: 'wmc:tools:pick-dir',
   toolsDownload: 'wmc:tools:download',
   toolsDownloadProgress: 'wmc:tools:download:progress',
+  toolsFavicon: 'wmc:tools:favicon',
   downloadStart: 'wmc:download:start',
   downloadCancel: 'wmc:download:cancel',
   downloadProgress: 'wmc:download:progress',
@@ -1628,6 +1629,39 @@ const terracottaDl = require('./wmc-terracotta-download');
     });
     if (picked.canceled || !picked.filePaths?.length) return { ok: false, cancelled: true };
     return { ok: true, dir: picked.filePaths[0] };
+  });
+
+  /* 工具箱图标：主进程抓 favicon 转 data URL（渲染层受 CSP 限制，直连常常失败） */
+  const favCache = new Map();
+  handle(CHANNELS.toolsFavicon, async (_event, { domain } = {}) => {
+    const host = String(domain || '').split('/')[0].trim();
+    if (!/^[a-z0-9.-]+$/i.test(host)) return { ok: false };
+    if (favCache.has(host)) return favCache.get(host);
+
+    const https = require('node:https');
+    const fetch = (url) => new Promise((resolve) => {
+      const req = https.get(url, { timeout: 6000, headers: { 'User-Agent': 'Mozilla/5.0' } }, (res) => {
+        if (res.statusCode !== 200) { res.resume(); resolve(null); return; }
+        const chunks = [];
+        let size = 0;
+        res.on('data', (c) => { size += c.length; if (size > 256 * 1024) { req.destroy(); return; } chunks.push(c); });
+        res.on('end', () => resolve({ buf: Buffer.concat(chunks), type: res.headers['content-type'] || 'image/x-icon' }));
+      });
+      req.on('error', () => resolve(null));
+      req.on('timeout', () => { req.destroy(); resolve(null); });
+    });
+
+    let hit = await fetch(`https://${host}/favicon.ico`);
+    if (!hit) hit = await fetch(`https://icons.duckduckgo.com/ip3/${host}.ico`);
+    if (!hit || !hit.buf.length) {
+      const miss = { ok: false };
+      favCache.set(host, miss);
+      return miss;
+    }
+    const dataUrl = `data:${hit.type.split(';')[0]};base64,${hit.buf.toString('base64')}`;
+    const ok = { ok: true, dataUrl };
+    favCache.set(host, ok);
+    return ok;
   });
 
   handle(CHANNELS.toolsDownload, async (event, opts = {}) => {
