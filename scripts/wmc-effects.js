@@ -135,58 +135,65 @@ function glassElements() {
   return out;
 }
 
+let glassRefreshTimer = 0;
+let glassTargetKey = '';
+
 function syncGlass(prefs) {
-  const on = prefs.glassOn === true && LiquidGlass.supported;
+  /* 没有背景时玻璃没有可折射的内容，开着只会发灰 → 直接不启用 */
+  let hasBg = false;
+  try { hasBg = String(readPrefs().bgKind || 'none') !== 'none'; } catch { hasBg = false; }
+  const on = prefs.glassOn === true && LiquidGlass.supported && hasBg;
+
   if (!on) {
     if (glassTargets.length) {
       try { LiquidGlass.removeAll(); } catch { /* 忽略 */ }
       glassTargets = [];
+      glassTargetKey = '';
     }
     document.documentElement.style.setProperty('--glass-blur', '0px');
-    document.querySelectorAll('.wmc-panel, .wmc-set__section, .wmc-card, .wmc-tools__card')
-      .forEach((el) => el.style.removeProperty('background'));
     return;
   }
 
-  /* 背景虚化 → 玻璃本体的雾度（0~100 映射到 0~24px，参考实现默认 1.5px 起步） */
-  const blurPx = (Number(prefs.glassBlur ?? 30) / 100) * 24;
+  const alpha = Number(prefs.glassAlpha ?? 50) / 100;
+  /* 背景虚化 → 玻璃雾度（CSS 变量即时生效，不需要重建滤镜） */
+  const blurPx = (Number(prefs.glassBlur ?? 30) / 100) * 8;
   document.documentElement.style.setProperty('--glass-blur', blurPx.toFixed(1) + 'px');
 
-  /* 面板底色用内联 color-mix 驱动：主题感知 + 透明度落在 76~90% 的安全区间，
-     既看得出"玻璃变通透了"，又不会让文字糊在背景上（截图里那次就是糊了）。 */
-  const pct = Math.round(90 - (Number(prefs.glassAlpha ?? 50) / 100) * 14);
-  document.querySelectorAll('.wmc-panel, .wmc-set__section, .wmc-card, .wmc-tools__card')
-    .forEach((el) => {
-      el.style.setProperty('background', `color-mix(in srgb, var(--wmc-paper) ${pct}%, transparent)`, 'important');
-    });
-
-
-
-
-
   const next = glassElements();
-  /* 目标**或参数**变了就重建。之前只比目标，导致拖动滑块完全没反应（用户反馈）。 */
-  const sig = `${p_g_theme(blurPx)}|${Number(prefs.glassAlpha ?? 50)}|${next.length}`;
-  const same = next.length === glassTargets.length
-    && next.every((el, i) => el === glassTargets[i])
-    && lastGlassSig === sig;
-  if (same) return;
-  lastGlassSig = sig;
+  const key = next.map((el) => el.className).join('|');
 
-  try { LiquidGlass.removeAll(); } catch { /* 忽略 */ }
-  glassTargets = [];
-  for (const el of next) {
-    try {
-      const alpha = Number(prefs.glassAlpha ?? 50) / 100;
-      const s = LiquidGlass.apply(el, {
-        strength: 0.18 + alpha * 0.30,
-        depth: 0.35 + alpha * 0.25,
-        blur: 0.8 + (Number(prefs.glassBlur ?? 30) / 100) * 3,
-        saturate: 1.5 + alpha * 0.5,
-      });
-      if (s) glassTargets.push(el);
-    } catch { /* 单个失败不影响其它 */ }
+  /* ★ 只在「目标元素变了」时重建。
+     之前参数变化也走 removeAll + apply，每次拖动滑块都会闪一下透明（用户反馈）。 */
+  if (key !== glassTargetKey) {
+    try { LiquidGlass.removeAll(); } catch { /* 忽略 */ }
+    glassTargets = [];
+    glassTargetKey = key;
+    for (const el of next) {
+      try {
+        const s = LiquidGlass.apply(el, {
+          strength: 0.10 + alpha * 0.16,
+          depth: 0.22 + alpha * 0.16,
+          chroma: 0.03,
+          blur: 1.2,
+          saturate: 1.2 + alpha * 0.3,
+        });
+        if (s) glassTargets.push(el);
+      } catch { /* 单个失败不影响其它 */ }
+    }
+    return;
   }
+
+  /* 参数变化：只重算位移贴图，不销毁元素上的 backdrop-filter（避免闪烁） */
+  if (glassRefreshTimer) clearTimeout(glassRefreshTimer);
+  glassRefreshTimer = setTimeout(() => {
+    glassRefreshTimer = 0;
+    for (const el of glassTargets) {
+      try {
+        const surf = LiquidGlass.apply(el, { strength: 0.10 + alpha * 0.16, depth: 0.22 + alpha * 0.16 });
+        if (surf && surf.measure) surf.measure(true);
+      } catch { /* 忽略 */ }
+    }
+  }, 120);
 }
 
 /* ---------------------------------------------------------------- 导航布局 */
