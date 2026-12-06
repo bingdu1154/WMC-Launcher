@@ -145,7 +145,8 @@ function syncGlass(prefs) {
       glassTargets = [];
     }
     document.documentElement.style.setProperty('--glass-blur', '0px');
-    document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => el.style.removeProperty('background'));
+    document.querySelectorAll('.wmc-panel, .wmc-set__section, .wmc-card, .wmc-tools__card')
+      .forEach((el) => el.style.removeProperty('background'));
     return;
   }
 
@@ -153,14 +154,13 @@ function syncGlass(prefs) {
   const blurPx = (Number(prefs.glassBlur ?? 30) / 100) * 24;
   document.documentElement.style.setProperty('--glass-blur', blurPx.toFixed(1) + 'px');
 
-  /* 底色透明度用内联写：CSS 规则实测被基础样式压住，滑块看起来没反应 */
-  const alpha = Number(prefs.glassAlpha ?? 50) / 100;
-  const tint = `rgba(255,255,255,${(0.04 + alpha * 0.42).toFixed(3)})`;
-  const darkTint = `rgba(20,22,21,${(0.28 + alpha * 0.46).toFixed(3)})`;
-  const isDark = document.querySelector('.wmc-scope.wmc-app')?.classList.contains('is-dark');
-  document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => {
-    el.style.setProperty('background', isDark ? darkTint : tint, 'important');
-  });
+  /* 面板底色用内联 color-mix 驱动：主题感知 + 透明度落在 76~90% 的安全区间，
+     既看得出"玻璃变通透了"，又不会让文字糊在背景上（截图里那次就是糊了）。 */
+  const pct = Math.round(90 - (Number(prefs.glassAlpha ?? 50) / 100) * 14);
+  document.querySelectorAll('.wmc-panel, .wmc-set__section, .wmc-card, .wmc-tools__card')
+    .forEach((el) => {
+      el.style.setProperty('background', `color-mix(in srgb, var(--wmc-paper) ${pct}%, transparent)`, 'important');
+    });
 
   const next = glassElements();
   /* 目标**或参数**变了就重建。之前只比目标，导致拖动滑块完全没反应（用户反馈）。 */
@@ -233,8 +233,9 @@ export function applyEffects(prefs) {
   const p = prefs || readPrefs();
 
   syncGlass(p);
-  /* default collapsed to 64px rail; click the toggle to expand */
-  applyNavLayout(false);
+  /* 胶囊默认展开：收起后只剩左上角一个圆按钮，用户会以为导航没了。
+     点按钮才收起，且收起状态会记住到本次会话。 */
+  applyNavLayout(true);
 
   /* 直接从存储读一次：传进来的 prefs 可能是旧的/不完整的对象，
      曾导致 fadeOn 被误判为 false（渐隐完全不生效）。 */

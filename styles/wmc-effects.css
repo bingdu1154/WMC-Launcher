@@ -100,9 +100,11 @@
 .wmc-scope.is-glass .wmc-card,
 .wmc-scope.is-glass .wmc-set__section,
 .wmc-scope.is-glass .wmc-tools__card {
-  background: rgba(255, 255, 255, calc(0.20 + var(--wmc-glass-alpha, 0.5) * 0.46)) !important;
-  border-color: rgba(255, 255, 255, calc(0.10 + var(--wmc-glass-alpha, 0.5) * 0.35)) !important;
+  /* 下限 0.86：哪怕「玻璃透明度」拉到 0%，文字也必须读得清 */
+  background: color-mix(in srgb, var(--wmc-paper) 86%, transparent) !important;
+  border-color: var(--wmc-line) !important;
 }
+
 
 /* 深色主题下用黑底浓度，避免玻璃发灰 */
 .wmc-scope.is-glass.is-dark .wmc-app__nav {
@@ -117,9 +119,9 @@
 .wmc-scope.is-glass.is-dark .wmc-card,
 .wmc-scope.is-glass.is-dark .wmc-set__section,
 .wmc-scope.is-glass.is-dark .wmc-tools__card {
-  background: rgba(30, 33, 32, calc(0.40 + var(--wmc-glass-alpha, 0.5) * 0.40)) !important;
-  border-color: rgba(255, 255, 255, calc(0.06 + var(--wmc-glass-alpha, 0.5) * 0.20)) !important;
+  background: color-mix(in srgb, var(--wmc-ink) 14%, transparent) !important;
 }
+
 
 } /* end @layer */
 
@@ -157,7 +159,7 @@
     0 0 0 1px rgba(255, 255, 255, 0.08) inset,
     0 18px 40px rgba(0, 0, 0, 0.14),
     0 6px 16px rgba(0, 0, 0, 0.08);
-  z-index: 100000;
+  z-index: 50;
   overflow: hidden;
   opacity: 0;
   pointer-events: none;
@@ -241,7 +243,7 @@
   height: 44px;
   padding: 0;
   border-radius: 50%;
-  z-index: 100001;
+  z-index: 51;
   display: inline-flex;
   align-items: center;
   justify-content: center;
