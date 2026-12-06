@@ -11,59 +11,113 @@ import { readPrefs, onPrefsChange } from './wmc-prefs.js';
 import { LiquidGlass } from './wmc-liquid-glass.js';
 
 /* ---------------------------------------------------------------- 贴边渐隐 */
-/* 参数照搬参考实现：顶部 10px 全透明 → 56px 渐隐结束；底部 44px 渐隐带 */
-const FADE_HOLD = 10;
-const FADE_END = 56;
-const FADE_BOTTOM = 44;
+/* 严格照搬 VersePc2 的 glass-page-fade.js：
+   不是给整页套一个静态渐变，而是**逐个区块**判断它是否压在页面顶/底边缘，
+   压到了才给它加 mask；没压到就清掉。这样滚动时才有"内容滑进边缘消失"的效果。 */
+const FADE_HOLD = 10;    /* 顶部完全透明区 */
+const FADE_END = 56;     /* 顶部渐隐结束位置 */
+const FADE_BOTTOM = 44;  /* 底部渐隐带 */
 
-let fadeOn = false;
-let fadeRaf = 0;
-let fadeObserver = null;
+let fadeActive = false;
+let fadeFrame = 0;
+const fadedNodes = new Set();
 
-function fadeMask() {
+function fadeCanRaf() {
+  return typeof requestAnimationFrame === 'function';
+}
+
+function clearMask(el) {
+  if (!el || !fadedNodes.has(el)) return;
+  el.style.webkitMaskImage = '';
+  el.style.maskImage = '';
+  fadedNodes.delete(el);
+}
+
+function setMask(el, gradient) {
+  if (el.style.maskImage !== gradient) {
+    el.style.webkitMaskImage = gradient;
+    el.style.maskImage = gradient;
+  }
+  fadedNodes.add(el);
+}
+
+/** 加速曲线：t=0 在边缘（透明），t=1 在外缘（不透明） */
+function bodyMask(holdFrom, endAt, bottomFrom, bottomTo) {
   const stops = [];
-  const span = Math.max(1, FADE_END - FADE_HOLD);
-  /* 加速曲线：越靠近边缘变化越快（与参考实现一致） */
+  const span = Math.max(1, endAt - holdFrom);
   const curve = [[0, 0], [0.2, 0.04], [0.45, 0.2], [0.7, 0.49], [0.88, 0.77], [1, 1]];
   for (const [t, a] of curve) {
-    stops.push(`rgba(0,0,0,${a.toFixed(3)}) ${Math.round(FADE_HOLD + span * t)}px`);
+    stops.push(`rgba(0, 0, 0, ${a.toFixed(3)}) ${Math.round(holdFrom + span * t)}px`);
   }
-  const bottomFrom = 0;
-  const bCurve = [[0, 0], [0.12, 0.23], [0.3, 0.51], [0.55, 0.8], [0.8, 0.96], [1, 1]];
-  for (const [t, a] of bCurve) {
-    stops.push(`rgba(0,0,0,${a.toFixed(3)}) calc(100% - ${Math.round(FADE_BOTTOM * (1 - t))}px)`);
+  if (bottomFrom !== null) {
+    const bSpan = Math.max(1, bottomTo - bottomFrom);
+    const bCurve = [[0, 1], [0.12, 0.77], [0.3, 0.49], [0.55, 0.2], [0.8, 0.04], [1, 0]];
+    for (const [t, a] of bCurve) {
+      stops.push(`rgba(0, 0, 0, ${a.toFixed(3)}) ${Math.round(bottomFrom + bSpan * t)}px`);
+    }
   }
-  void bottomFrom;
   return `linear-gradient(to bottom, ${stops.join(', ')})`;
 }
 
-function applyFade() {
-  window.__wmcFadeDebug = { fadeOn, pages: document.querySelectorAll('.wmc-page').length };
-  if (!fadeOn) return;
-  const pages = document.querySelectorAll('.wmc-page');
-  const mask = fadeMask();
-  pages.forEach((p) => {
-    if (p.style.maskImage !== mask) {
-      p.style.webkitMaskImage = mask;
-      p.style.maskImage = mask;
+function fadeUpdate() {
+  fadeFrame = 0;
+  if (!fadeActive) return;
+  const page = document.querySelector('.wmc-page');
+  if (!page) return;
+  const pageRect = page.getBoundingClientRect();
+  const pageTop = pageRect.top;
+  const pageBottom = pageRect.bottom;
+
+  /* 内容块在 .wmc-page__inner 里（.wmc-page 是滚动容器，它自己通常只有一个子元素） */
+  const contentRoot = page.querySelector('.wmc-page__inner') || page;
+  for (const child of Array.from(contentRoot.children)) {
+    const cs = getComputedStyle(child);
+    if (cs.position === 'sticky' || cs.position === 'fixed' || cs.display === 'none') {
+      clearMask(child);
+      continue;
     }
-  });
+    const rect = child.getBoundingClientRect();
+    if (rect.height < 1) { clearMask(child); continue; }
+
+    const start = pageTop - rect.top;              /* 顶部被卷进去多少 */
+    const topFade = start > 0.5 && start < rect.height;
+    const bottomEnd = pageBottom - rect.top;
+    const bottomStart = bottomEnd - FADE_BOTTOM;
+    const bottomFade = bottomEnd > 0 && bottomStart < rect.height
+      && rect.height > FADE_END + FADE_BOTTOM;
+
+    if (!topFade && !bottomFade) { clearMask(child); continue; }
+
+    const holdFrom = topFade ? start + FADE_HOLD : start;
+    const endAt = topFade ? start + FADE_END : start + 1;
+    setMask(child, bodyMask(holdFrom, endAt, bottomFade ? bottomStart : null, bottomFade ? bottomEnd : 0));
+  }
 }
 
-function clearFade() {
-  document.querySelectorAll('.wmc-page').forEach((p) => {
-    p.style.maskImage = '';
-    p.style.webkitMaskImage = '';
-  });
+function fadeSchedule() {
+  if (!fadeActive) return;
+  if (!fadeCanRaf()) { fadeUpdate(); return; }
+  if (fadeFrame) return;
+  fadeFrame = requestAnimationFrame(fadeUpdate);
 }
 
-function scheduleFade() {
-  if (fadeRaf) return;
-  fadeRaf = requestAnimationFrame(() => {
-    fadeRaf = 0;
-    applyFade();
-  });
+function fadeStart() {
+  if (fadeActive) return;
+  fadeActive = true;
+  fadeSchedule();
 }
+
+function fadeStop() {
+  fadeActive = false;
+  if (fadeFrame) { cancelAnimationFrame(fadeFrame); fadeFrame = 0; }
+  fadedNodes.forEach((el) => {
+    el.style.webkitMaskImage = '';
+    el.style.maskImage = '';
+  });
+  fadedNodes.clear();
+}
+
+function clearFade() { fadeStop(); }
 
 /* ---------------------------------------------------------------- 液态玻璃 */
 let glassTargets = [];
@@ -91,12 +145,22 @@ function syncGlass(prefs) {
       glassTargets = [];
     }
     document.documentElement.style.setProperty('--glass-blur', '0px');
+    document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => el.style.removeProperty('background'));
     return;
   }
 
   /* 背景虚化 → 玻璃本体的雾度（0~100 映射到 0~24px，参考实现默认 1.5px 起步） */
   const blurPx = (Number(prefs.glassBlur ?? 30) / 100) * 24;
   document.documentElement.style.setProperty('--glass-blur', blurPx.toFixed(1) + 'px');
+
+  /* 底色透明度用内联写：CSS 规则实测被基础样式压住，滑块看起来没反应 */
+  const alpha = Number(prefs.glassAlpha ?? 50) / 100;
+  const tint = `rgba(255,255,255,${(0.04 + alpha * 0.42).toFixed(3)})`;
+  const darkTint = `rgba(20,22,21,${(0.28 + alpha * 0.46).toFixed(3)})`;
+  const isDark = document.querySelector('.wmc-scope.wmc-app')?.classList.contains('is-dark');
+  document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => {
+    el.style.setProperty('background', isDark ? darkTint : tint, 'important');
+  });
 
   const next = glassElements();
   /* 目标**或参数**变了就重建。之前只比目标，导致拖动滑块完全没反应（用户反馈）。 */
@@ -160,14 +224,6 @@ export function applyNavLayout(open) {
 }
 
 /* ---------------------------------------------------------------- 总入口 */
-/* 页面可能在渲染后被整体替换，稍后再补一次，避免 mask 落在旧节点上 */
-function scheduleFadeTwice() {
-  applyFade();                      /* 立即试一次（页面已存在时马上生效） */
-  scheduleFade();
-  setTimeout(() => applyFade(), 180);
-  setTimeout(() => applyFade(), 520);
-}
-
 export function applyEffects(prefs) {
   const p = prefs || readPrefs();
 
@@ -179,15 +235,8 @@ export function applyEffects(prefs) {
      曾导致 fadeOn 被误判为 false（渐隐完全不生效）。 */
   let wantFade = false;   /* 改由 CSS 类 .is-edge-fade 控制（JS mask 不稳定） */
   try { wantFade = readPrefs().edgeFade !== false; } catch { wantFade = p.edgeFade !== false; }
-  if (wantFade && !fadeOn) {
-    fadeOn = true;
-    scheduleFadeTwice();
-  } else if (!wantFade && fadeOn) {
-    fadeOn = false;
-    clearFade();
-  } else if (fadeOn) {
-    scheduleFade();
-  }
+  if (wantFade) fadeStart();
+  else fadeStop();
 }
 
 let started = false;
@@ -197,20 +246,21 @@ export function mountEffects() {
   applyEffects();
   try { window.__wmcApplyNavLayout = applyNavLayout; } catch { /* 忽略 */ }
   /* 首屏渲染完成时间不确定，多补几次 */
-  setTimeout(() => applyFade(), 300);
-  setTimeout(() => applyFade(), 900);
+  setTimeout(() => fadeSchedule(), 300);
+  setTimeout(() => fadeSchedule(), 900);
 
   try { onPrefsChange((p) => applyEffects(p)); } catch { /* 忽略 */ }
 
   /* 换页/改尺寸后重新贴一次 mask */
-  window.addEventListener('wmc:navigate', () => { scheduleFadeTwice(); applyNavLayout(document.body.classList.contains('wmc-nav-open')); });
-  window.addEventListener('resize', () => scheduleFade());
+  window.addEventListener('wmc:navigate', () => { fadeSchedule(); applyNavLayout(document.body.classList.contains('wmc-nav-open')); });
+  window.addEventListener('resize', () => fadeSchedule());
+  window.addEventListener('scroll', () => fadeSchedule(), { passive: true, capture: true });
 
   if (typeof MutationObserver !== 'undefined') {
     try {
       const host = document.querySelector('[data-wmc-page-host]');
       if (host) {
-        const mo = new MutationObserver(() => scheduleFadeTwice());
+        const mo = new MutationObserver(() => fadeSchedule());
         mo.observe(host, { childList: true, subtree: true });
         fadeObserver = mo;
       }

@@ -177,37 +177,51 @@
    中间用加速曲线（0.04/0.2/0.49/0.77/1），越靠边变化越快。
    ========================================================================== */
 
-.wmc-scope.is-edge-fade .wmc-page {
-  -webkit-mask-image: linear-gradient(to bottom,
-    rgba(0, 0, 0, 0) 10px,
-    rgba(0, 0, 0, 0.04) 19px,
-    rgba(0, 0, 0, 0.20) 31px,
-    rgba(0, 0, 0, 0.49) 42px,
-    rgba(0, 0, 0, 0.77) 50px,
-    rgba(0, 0, 0, 1) 56px,
-    rgba(0, 0, 0, 1) calc(100% - 44px),
-    rgba(0, 0, 0, 0.77) calc(100% - 38px),
-    rgba(0, 0, 0, 0.49) calc(100% - 26px),
-    rgba(0, 0, 0, 0.20) calc(100% - 13px),
-    rgba(0, 0, 0, 0.04) calc(100% - 5px),
-    rgba(0, 0, 0, 0) 100%);
-  mask-image: linear-gradient(to bottom,
-    rgba(0, 0, 0, 0) 10px,
-    rgba(0, 0, 0, 0.04) 19px,
-    rgba(0, 0, 0, 0.20) 31px,
-    rgba(0, 0, 0, 0.49) 42px,
-    rgba(0, 0, 0, 0.77) 50px,
-    rgba(0, 0, 0, 1) 56px,
-    rgba(0, 0, 0, 1) calc(100% - 44px),
-    rgba(0, 0, 0, 0.77) calc(100% - 38px),
-    rgba(0, 0, 0, 0.49) calc(100% - 26px),
-    rgba(0, 0, 0, 0.20) calc(100% - 13px),
-    rgba(0, 0, 0, 0.04) calc(100% - 5px),
-    rgba(0, 0, 0, 0) 100%);
-}
+
 
 /* 玻璃开启标记（真正的折射由 SVG 滤镜接管，这里保证类名有定义） */
 .wmc-scope.is-glass .wmc-app__nav { will-change: backdrop-filter; }
 
 /* body 上的折叠状态标记（用于箭头方向等轻量样式） */
 .wmc-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }
+
+/* =============================================================================
+   液态玻璃的「底色 + 透明度」（第 218 轮）
+   -----------------------------------------------------------------------------
+   用户截图：把「玻璃透明度」从 0 拉到 100% 界面毫无变化 —— 因为重写 CSS 时
+   把这组规则删掉了，滑块只改了一个没人用的变量。
+   现在透明度真实驱动导航/顶栏/面板的白底浓度，和模糊一起构成玻璃观感。
+   ========================================================================== */
+
+.wmc-scope.is-glass .wmc-app__nav {
+  background: rgba(255, 255, 255, calc(0.06 + var(--wmc-glass-alpha, 0.5) * 0.20)) !important;
+}
+
+.wmc-scope.is-glass .wmc-topbar {
+  background: rgba(255, 255, 255, calc(0.14 + var(--wmc-glass-alpha, 0.5) * 0.34)) !important;
+}
+
+.wmc-scope.is-glass .wmc-panel,
+.wmc-scope.is-glass .wmc-card,
+.wmc-scope.is-glass .wmc-set__section,
+.wmc-scope.is-glass .wmc-tools__card {
+  background: rgba(255, 255, 255, calc(0.20 + var(--wmc-glass-alpha, 0.5) * 0.46)) !important;
+  border-color: rgba(255, 255, 255, calc(0.10 + var(--wmc-glass-alpha, 0.5) * 0.35)) !important;
+}
+
+/* 深色主题下用黑底浓度，避免玻璃发灰 */
+.wmc-scope.is-glass.is-dark .wmc-app__nav {
+  background: rgba(20, 22, 21, calc(0.30 + var(--wmc-glass-alpha, 0.5) * 0.34)) !important;
+}
+
+.wmc-scope.is-glass.is-dark .wmc-topbar {
+  background: rgba(20, 22, 21, calc(0.34 + var(--wmc-glass-alpha, 0.5) * 0.40)) !important;
+}
+
+.wmc-scope.is-glass.is-dark .wmc-panel,
+.wmc-scope.is-glass.is-dark .wmc-card,
+.wmc-scope.is-glass.is-dark .wmc-set__section,
+.wmc-scope.is-glass.is-dark .wmc-tools__card {
+  background: rgba(30, 33, 32, calc(0.40 + var(--wmc-glass-alpha, 0.5) * 0.40)) !important;
+  border-color: rgba(255, 255, 255, calc(0.06 + var(--wmc-glass-alpha, 0.5) * 0.20)) !important;
+}
