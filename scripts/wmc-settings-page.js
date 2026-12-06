@@ -1107,8 +1107,6 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       fxSwitch('glassOn', '液态玻璃效果（实验）', '更通透鲜艳的水晶质感，只作用于标题栏、侧边栏、卡片、弹窗等主要区域。'),
       glassOn ? fxSlider('glassBlur', '背景虚化', 0, 100, 1, '%', (v) => v + '%') : null,
       glassOn ? fxSlider('glassAlpha', '玻璃透明度', 0, 100, 1, '%', (v) => v + '%') : null,
-      fxSwitch('navCompact', '简约导航栏', '开启后左侧改为纯图标轨；关闭使用经典竖栏（图标 + 名称）。'),
-      readPrefs().navCompact ? fxSwitch('navAutoCollapse', '导航栏单击自动收回', '开启后点击导航项会自动收起为图标状态。', true) : null,
       fxSwitch('rememberWindow', '记住启动器窗口大小', '下次打开恢复上次关闭时的窗口尺寸与位置。'),
       fxSwitch('startFullscreen', '启动时全屏', '每次打开启动器都以全屏显示（优先于窗口大小记忆）。'),
       fxSwitch('edgeFade', '页面贴边渐隐', '滚动到顶部/底部时内容逐渐淡出；关掉后内容始终完整显示。'),

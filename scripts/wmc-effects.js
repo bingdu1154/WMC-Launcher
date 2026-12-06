@@ -160,49 +160,9 @@ function syncGlass(prefs) {
       el.style.setProperty('background', `color-mix(in srgb, var(--wmc-paper) ${pct}%, transparent)`, 'important');
     });
 
-  /* 胶囊内的收起按钮：用户要求"能收起来"。按钮注入到胶囊顶部，点击折叠。 */
-  (function ensureCapsuleToggle() {
-    const capsule = document.querySelector('.wmc-app__nav');
-    if (!capsule) return;
-    let btn = capsule.querySelector('.wmc-navFold');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'wmc-navFold';
-      btn.setAttribute('aria-label', '收起导航');
-      btn.innerHTML = '<span data-wmc-icon="chevron-down"></span>';
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        document.body.classList.toggle('wmc-nav-open');
-      });
-      capsule.insertBefore(btn, capsule.firstChild);
-      /* 图标由统一渲染器补上 */
-      try {
-        window.wmcIcons && window.wmcIcons.render && window.wmcIcons.render(btn);
-      } catch { /* 忽略 */ }
-    }
-  })();
 
-  /* 胶囊配色：CSS 层叠在本项目里反复被压住，改用内联（最可靠）。
-     浅色：浅底深字；深色：深底浅字。避免"白底白图标"再次出现。 */
-  (function paintCapsule() {
-    const scope = document.querySelector('.wmc-scope.wmc-app');
-    const capsule = document.querySelector('.wmc-app__nav');
-    if (!capsule) return;
-    const dark = scope && scope.classList.contains('is-dark');
-    const bg = dark ? 'rgba(26, 28, 27, 0.97)' : 'rgba(248, 248, 250, 0.97)';
-    const ink = dark ? '#EDEAE3' : '#23201C';
-    capsule.style.setProperty('background', bg, 'important');
-    capsule.style.setProperty('border-color', dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)', 'important');
-    capsule.querySelectorAll('.wmc-nav__item').forEach((item) => {
-      const active = item.classList.contains('wmc-nav__item--active');
-      item.style.setProperty('color', active ? (dark ? '#1A1C1B' : '#FCFBF8') : ink, 'important');
-      item.style.setProperty('background', active ? ink : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(35,32,28,0.07)'), 'important');
-      item.querySelectorAll('.wmc-nav__icon').forEach((ic) => {
-        ic.style.setProperty('color', active ? (dark ? '#1A1C1B' : '#FCFBF8') : ink, 'important');
-      });
-    });
-  })();
+
+
 
   const next = glassElements();
   /* 目标**或参数**变了就重建。之前只比目标，导致拖动滑块完全没反应（用户反馈）。 */
@@ -235,39 +195,16 @@ function syncGlass(prefs) {
  * （侧栏宽度变了、网格列没变，页面右侧留白 —— 用户截图那次更糟，主体被挤成竖条）。
  * 内联 style + !important 优先级最高，行为确定。
  */
-export function applyNavLayout(open) {
+export function applyNavLayout() {
+  /* 第 221 轮：用户决定放弃「简约导航栏」，相关布局/上色/收起按钮全部移除。
+     保留空实现，避免其它模块调用时报错。 */
   const app = document.querySelector('.wmc-app');
-  const nav = document.querySelector('.wmc-app__nav');
-  const scope = document.querySelector('.wmc-scope.wmc-app') || app;
-  if (!app || !nav) return;
-
-  let compact = false;
-  try { compact = readPrefs().navCompact === true; } catch { compact = false; }
-
-  /* 关键：胶囊样式由 .is-nav-capsule 驱动。之前只改了 CSS 没加类，
-     而且旧导轨代码还写了内联 width，把胶囊宽度(72)压成 64 —— 两个问题叠加。 */
-  if (scope) scope.classList.toggle('is-nav-capsule', compact);
-
-  /* 清掉旧导轨留下的内联尺寸，交给 CSS 的 fixed/72px/max-height 控制 */
-  ['width', 'position', 'top', 'left', 'z-index', 'border-radius', 'box-shadow',
-    'transform', 'opacity', 'pointer-events', 'transition']
-    .forEach((k) => nav.style.removeProperty(k));
-
   const body = document.querySelector('.wmc-appBody');
-
-  if (!compact) {
-    app.style.removeProperty('grid-template-columns');
-    if (body) body.style.removeProperty('padding-left');
-    document.body.classList.remove('wmc-nav-open');
-    return;
-  }
-
-  /* 胶囊是浮层，内容要让出左侧一条通道，否则文字被压住（截图里很明显） */
-  if (body) body.style.setProperty('padding-left', '92px', 'important');
-
-  /* 胶囊脱流 → 内容占满整行 */
-  app.style.setProperty('grid-template-columns', 'minmax(0, 1fr)', 'important');
-  document.body.classList.toggle('wmc-nav-open', true);
+  if (app) app.style.removeProperty('grid-template-columns');
+  if (body) body.style.removeProperty('padding-left');
+  document.body.classList.remove('wmc-nav-open');
+  const scope = document.querySelector('.wmc-scope.wmc-app');
+  if (scope) scope.classList.remove('is-nav-capsule');
 }
 
 /* ---------------------------------------------------------------- 总入口 */
