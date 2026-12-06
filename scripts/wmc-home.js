@@ -309,6 +309,13 @@ export async function mountHome(host, { bridge, shell } = {}) {
     try {
       // 启动的就是当前下拉选中的版本（主进程按 id 解析 versions/<id>/ 再拼命令行）
       await homeDataReady;   /* 账号可能还没回来 */
+      /* ★ 第 226 轮：启动前自动优化（设置里可关） */
+      try {
+        const prefs = (await import('./wmc-prefs.js')).readPrefs();
+        if (prefs.memOptimizeOnLaunch === true) {
+          await window.wmc.tools.memoryOptimize();
+        }
+      } catch { /* 优化失败不影响启动 */ }
       const result = await bridge.launchGame({ version: state.version, account: account?.id });
       if (result?.started === false && result.code === 'NO_JAVA') {
         // Java 缺失：拦截并用模态框引导（自动下载到启动器 runtime / 手动选择 / 取消）

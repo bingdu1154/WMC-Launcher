@@ -243,6 +243,10 @@ export function mountInstances(host, { bridge, shell } = {}) {
         launchBtn.disabled = true;
         launchBtn.textContent = '准备中…';
         try {
+          try {
+            const prefs = (await import('./wmc-prefs.js')).readPrefs();
+            if (prefs.memOptimizeOnLaunch === true) await window.wmc.tools.memoryOptimize();
+          } catch { /* 优化失败不影响启动 */ }
           const result = await bridge.launchGame({ version: item.id });
           if (result?.started === false && result.code === 'NO_JAVA') {
             // Java 缺失：先拦截，弹「自动下载 / 手动选择 / 取消」，装好后自动重试启动

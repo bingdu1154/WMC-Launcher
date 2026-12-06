@@ -1654,10 +1654,66 @@ const terracottaDl = require('./wmc-terracotta-download');
 
   handle(CHANNELS.memoryInfo, async () => memSnapshot());
 
-  handle(CHANNELS.memoryOptimize, async (event) => {
+  /* 深度优化：对内存占用大的进程调用 EmptyWorkingSet（psapi.dll）
+     —— 这就是 PCL2 那类"把占用从 60% 压到 25%"的原理：
+        把进程工作集里可以换出的页交还系统，进程还能继续跑。
+     ============================================================ */
+  const deepTrim = async () => {
+    const os = require('node:os');
+    const fsx = require('node:fs');
+    const { spawn } = require('node:child_process');
+    const dir = (() => { try { return app.getPath('userData'); } catch { return process.cwd(); } })();
+    const script = path.join(dir, '.wmc-memtrim.ps1');
+    const ps = `$ErrorActionPreference='SilentlyContinue'
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class Mem {
+  [DllImport("psapi.dll")] public static extern bool EmptyWorkingSet(IntPtr h);
+  [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(int a, bool i, int pid);
+  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+}
+"@
+$freed = 0
+Get-Process | Where-Object { $_.WorkingSet64 -gt 80MB -and $_.Id -ne $PID } | ForEach-Object {
+  $before = $_.WorkingSet64
+  $h = [Mem]::OpenProcess(0x0200 -bor 0x0400, $false, $_.Id)
+  if ($h -ne [IntPtr]::Zero) {
+    [void][Mem]::EmptyWorkingSet($h)
+    [void][Mem]::CloseHandle($h)
+    $_.Refresh()
+    $after = $_.WorkingSet64
+    if ($after -lt $before) { $freed += ($before - $after) }
+  }
+}
+[Console]::WriteLine([int64]($freed / 1MB))
+`;
+    try { fsx.writeFileSync(script, ps, 'utf8'); } catch { return 0; }
+    return await new Promise((resolve) => {
+      let out = '';
+      let child;
+      try {
+        child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script], {
+          windowsHide: true,
+          timeout: 60000,
+        });
+      } catch { resolve(0); return; }
+      child.stdout.on('data', (d) => { out += d.toString(); });
+      child.on('error', () => resolve(0));
+      child.on('close', () => {
+        try { fsx.rmSync(script, { force: true }); } catch { /* 忽略 */ }
+        const n = Number(String(out).trim().split(/\s+/).pop());
+        resolve(Number.isFinite(n) ? n : 0);
+      });
+    });
+  };
+
+  handle(CHANNELS.memoryOptimize, async (event, opts = {}) => {
     const before = memSnapshot();
     const win = BrowserWindow.fromWebContents(event.sender);
     let cacheFreed = 0;
+
+    /* ① 缓存 */
     try {
       const ses = win ? win.webContents.session : session.defaultSession;
       const size = await ses.getCacheSize();
@@ -1665,20 +1721,29 @@ const terracottaDl = require('./wmc-terracotta-download');
       await ses.clearCodeCaches({});
       cacheFreed = Math.round(size / 1048576);
     } catch { /* 忽略 */ }
-    /* 让渲染进程丢掉可回收的图层/图片缓存 */
+
+    /* ② 渲染进程丢图层缓存 + GC */
     try {
       if (win) await win.webContents.executeJavaScript('window.gc && window.gc(); true');
     } catch { /* 忽略 */ }
     if (typeof global.gc === 'function') { try { global.gc(); } catch { /* 忽略 */ } }
-    await new Promise((r) => setTimeout(r, 300));
+
+    /* ③ 深度：EmptyWorkingSet（默认开启，可在调用时传 deep:false 关闭） */
+    let trimmedMb = 0;
+    if (opts.deep !== false) {
+      trimmedMb = await deepTrim();
+    }
+
+    await new Promise((r) => setTimeout(r, 600));
     const after = memSnapshot();
     return {
       ok: true,
       before,
       after,
       cacheFreedMb: cacheFreed,
+      trimmedMb,
       freedAppMb: Math.max(0, before.appMb - after.appMb),
-      freedSystemMb: Math.max(0, before.freeMb ? (after.freeMb - before.freeMb) : 0),
+      freedSystemMb: Math.max(0, after.freeMb - before.freeMb),
     };
   });
 
