@@ -75,73 +75,79 @@
 .wmc-topbar .wmc-pageTitle__cn { color: var(--wmc-ink) !important; }
 
 /* =============================================================================
-   简约导航：折叠按钮 + 向下抽出
+   简约导航：窄导轨 ↔ 完整侧栏
+   -----------------------------------------------------------------------------
+   第 216 轮返工：上一版把导航改成 position: fixed 浮层，结果网格第一列变 0、
+   主体被挤成一条竖线（用户截图），顶栏按钮也压住了标题。
+   现在导航**始终在文档流里**，只是宽度在 64px 与 200px 之间切换 ——
+   结构不会坏，观感也符合「收起为导轨」的意图。
    ========================================================================== */
 
 .wmc-navToggle { display: none; }
-.wmc-navToggle__text { font-size: 12.5px; line-height: 1; }
 
 .wmc-scope.is-nav-compact .wmc-navToggle {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  margin-right: 8px;
+  gap: 5px;
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 10px;
+  margin-right: 10px;
   border: 1px solid var(--wmc-line);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--wmc-paper) 86%, transparent);
+  border-radius: 8px;
+  background: var(--wmc-paper);
   color: var(--wmc-ink-2);
-  font-size: 12.5px;
+  font-size: 12px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
 }
 
-.wmc-scope.is-nav-compact .wmc-navToggle:hover { color: var(--wmc-ink); background: var(--wmc-paper); }
+.wmc-scope.is-nav-compact .wmc-navToggle:hover { color: var(--wmc-ink); }
+.wmc-navToggle__text { font-size: 12px; line-height: 1; }
 .wmc-navToggle__caret { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 .wmc-scope.is-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }
 
-.wmc-scope.is-nav-compact .wmc-app { grid-template-columns: 0 minmax(0, 1fr) !important; }
 
-.wmc-scope.is-nav-compact .wmc-app__nav {
-  position: fixed;
-  top: 48px;
-  left: 12px;
-  width: 248px;
-  max-height: calc(100vh - 72px);
-  overflow-y: auto;
-  z-index: 60;
-  border-radius: 16px;
-  border: 1px solid var(--wmc-line);
-  background: color-mix(in srgb, var(--wmc-paper) 96%, transparent);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
-  transform: translateY(-14px);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+/* 导轨里：隐藏文字，只留图标，居中 */
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__label,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__group,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brandText,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userName,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__state,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__version,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__badge,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__feedbackText { display: none !important; }
+
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__item {
+  width: 42px;
+  height: 40px;
+  margin: 3px auto;
+  padding: 0 !important;
+  justify-content: center !important;
 }
 
-.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav {
-  transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
-}
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brand,
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userTop { justify-content: center; }
 
-.wmc-scope.is-nav-compact .wmc-nav__item {
-  justify-content: flex-start !important;
-  width: auto;
-  height: 38px;
-  margin: 2px 8px;
-  padding: 0 10px !important;
-  border-radius: 9px;
-}
+/* 顶栏：按钮不压缩，标题不被压住 */
+.wmc-scope.is-nav-compact .wmc-topbar { padding-left: 0 !important; gap: 8px; }
+.wmc-topbar .wmc-pageTitle { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.wmc-topbar .wmc-pageTitle__cn { white-space: nowrap; }
 
-.wmc-scope.is-nav-compact .wmc-nav__group,
-.wmc-scope.is-nav-compact .wmc-nav__version { display: block !important; }
-.wmc-scope.is-nav-compact.is-nav-nolabel .wmc-nav__label { display: none !important; }
-.wmc-scope.is-nav-compact .wmc-topbar { padding-left: 10px; }
-.wmc-scope.is-no-motion .wmc-app__nav { transition: none; }
+/* 彻底删掉上一版的 fixed 浮层规则 */
+.wmc-scope.is-nav-compact .wmc-app__nav,
+.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav,
+.wmc-nav-open .wmc-scope.is-nav-compact .wmc-app__nav {
+  position: static !important;
+  width: auto !important;
+  max-height: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
 
 } /* end @layer */
 
@@ -166,16 +172,22 @@
   pointer-events: auto;
 }
 
+/* =============================================================================
+   简约导航的布局（未分层）
+   -----------------------------------------------------------------------------
+   为什么必须放层外：CSS 层叠里 @layer 之间是「后声明者优先」，
+   基础 .wmc-app 规则在 shell 层里，我把覆盖写在 effects 层反而被压住 ——
+   实测侧栏宽度变成 64px、但网格列仍是 224px，页面右侧留出空白。
+   未分层规则优先于所有分层规则，这里放布局最稳。
+   ========================================================================== */
 
-/* 抽屉开合：以 <html class="wmc-nav-open"> 为准（未分层，最后声明） */
-.wmc-scope.is-nav-compact .wmc-app__nav {
-  transform: translateY(-14px);
-  opacity: 0;
-  pointer-events: none;
+.wmc-scope.is-nav-compact .wmc-app {
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 
-.wmc-nav-open .wmc-scope.is-nav-compact .wmc-app__nav {
-  transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
+.wmc-scope.is-nav-compact.is-nav-open .wmc-app {
+  grid-template-columns: 200px minmax(0, 1fr);
 }
+
+.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-app__nav { width: 64px; }
+.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav { width: 200px; }

@@ -110,6 +110,35 @@ function syncGlass(prefs) {
   }
 }
 
+/* ---------------------------------------------------------------- 导航布局 */
+/**
+ * 简约导航的列宽必须用内联样式：实测 CSS 覆盖会被加载顺序/层叠压住
+ * （侧栏宽度变了、网格列没变，页面右侧留白 —— 用户截图那次更糟，主体被挤成竖条）。
+ * 内联 style + !important 优先级最高，行为确定。
+ */
+export function applyNavLayout(open) {
+  const app = document.querySelector('.wmc-app');
+  if (!app) return;
+  let compact = false;
+  try {
+    const p = readPrefs();
+    compact = p.navCompact === true;
+  } catch { compact = false; }
+
+  if (!compact) {
+    /* 经典模式：清掉所有内联覆盖，交还给基础样式 */
+    app.style.removeProperty('grid-template-columns');
+    const nav0 = document.querySelector('.wmc-app__nav');
+    if (nav0) nav0.style.removeProperty('width');
+    return;
+  }
+  const cols = open ? '200px minmax(0, 1fr)' : '64px minmax(0, 1fr)';
+  app.style.setProperty('grid-template-columns', cols, 'important');
+
+  const nav = document.querySelector('.wmc-app__nav');
+  if (nav) nav.style.setProperty('width', open ? '200px' : '64px', 'important');
+}
+
 /* ---------------------------------------------------------------- 总入口 */
 /* 页面可能在渲染后被整体替换，稍后再补一次，避免 mask 落在旧节点上 */
 function scheduleFadeTwice() {
@@ -121,6 +150,7 @@ export function applyEffects(prefs) {
   const p = prefs || readPrefs();
 
   syncGlass(p);
+  applyNavLayout(false);
 
   const wantFade = p.edgeFade !== false;
   if (wantFade && !fadeOn) {
@@ -139,11 +169,12 @@ export function mountEffects() {
   if (started) return;
   started = true;
   applyEffects();
+  try { window.__wmcApplyNavLayout = applyNavLayout; } catch { /* 忽略 */ }
 
   try { onPrefsChange((p) => applyEffects(p)); } catch { /* 忽略 */ }
 
   /* 换页/改尺寸后重新贴一次 mask */
-  window.addEventListener('wmc:navigate', () => scheduleFadeTwice());
+  window.addEventListener('wmc:navigate', () => { scheduleFadeTwice(); applyNavLayout(document.body.classList.contains('wmc-nav-open')); });
   window.addEventListener('resize', () => scheduleFade());
 
   if (typeof MutationObserver !== 'undefined') {

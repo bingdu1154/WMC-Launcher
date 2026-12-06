@@ -143,6 +143,7 @@ export function createShell(root, options = {}) {
       /* 直接作用于文档里所有导航节点：不再依赖 scope 引用的正确性
          （实测用捕获的 scope 查询有时拿不到节点，导致状态不生效） */
       const paint = () => {
+        try { window.__wmcApplyNavLayout && window.__wmcApplyNavLayout(scope.classList.contains('is-nav-open')); } catch { /* 忽略 */ }
         const isOpen = scope.classList.contains('is-nav-open');
         const compact = scope.classList.contains('is-nav-compact');
         const nodes = document.querySelectorAll('.wmc-app__nav');
