@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta charset="UTF-8" />
   <!-- 内容安全策略：渲染层不 eval、不发起 fetch（connect-src 'none'），
        但 **img-src 必须放开这些 CDN 域名**，否则图标/皮肤加载不出来变成空白：
@@ -46,6 +47,43 @@
   <link rel="stylesheet" href="styles/wmc-runtime-panel.css" />
   <!-- 账户中心页 -->
   <link rel="stylesheet" href="styles/wmc-account-page.css" />
+  <script>
+  /* 启动期错误横幅：模块加载失败时也要能看见原因（安卓 WebView 尤其需要） */
+  (function () {
+    function show(msg) {
+      try {
+        var bar = document.getElementById('wmcBootError');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'wmcBootError';
+          bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999999;padding:10px 14px;'
+            + 'background:#C4453A;color:#fff;font:12px/1.6 system-ui,sans-serif;white-space:pre-wrap;'
+            + 'max-height:45vh;overflow:auto';
+          (document.body || document.documentElement).appendChild(bar);
+        }
+        bar.textContent += '\n' + msg;
+      } catch (e) { /* 忽略 */ }
+    }
+    window.addEventListener('error', function (e) {
+      var t = e && e.target;
+      if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+        show('资源加载失败：' + (t.src || t.href));
+      } else {
+        show('脚本错误：' + ((e && e.message) || '未知'));
+      }
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      show('未处理异常：' + ((e && e.reason && (e.reason.message || e.reason)) || '未知'));
+    });
+    /* 5 秒后还没挂载任何页面 → 说明主模块没跑起来 */
+    setTimeout(function () {
+      var host = document.querySelector('[data-wmc-page-host]');
+      if (!host || host.childElementCount === 0) {
+        show('界面未初始化：app-shell.js 可能没有执行（检查 scripts 是否完整）');
+      }
+    }, 5000);
+  })();
+  </script>
 </head>
 
 <body class="wmc-appBody">

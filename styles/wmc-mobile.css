@@ -195,3 +195,62 @@
   font-size: 13px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
+
+/* =============================================================================
+   安卓：运行环境安装进度条（第 230 轮）
+   ========================================================================== */
+.wmc-android-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 18, 18, 0.55);
+}
+
+.wmc-android-progress__card {
+  width: min(420px, 82vw);
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--wmc-paper, #FCFBF8);
+  color: var(--wmc-ink, #23201C);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.32);
+}
+
+.wmc-android-progress__title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+
+.wmc-android-progress__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--wmc-ink, #23201C) 12%, transparent);
+  overflow: hidden;
+}
+
+.wmc-android-progress__bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--wmc-jade, #3D6B4F);
+  transition: width 300ms ease;
+}
+
+.wmc-android-progress__bar i.is-indeterminate {
+  width: 40%;
+  animation: wmcAndroidBar 1.2s ease-in-out infinite;
+}
+
+@keyframes wmcAndroidBar {
+  0% { margin-left: -40%; }
+  100% { margin-left: 100%; }
+}
+
+.wmc-android-progress__bar i.is-fail { background: #C4453A; }
+
+.wmc-android-progress__hint {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: rgba(35, 32, 28, 0.66);
+}

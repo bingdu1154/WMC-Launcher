@@ -25,25 +25,50 @@
     try {
       if (!window.wmc || !window.wmc.runtime) return;
       if (localStorage.getItem('wmc-runtime-ready') === '1') return;
+
+      /* 进度条：解压/安装期间显示，不要只弹一个转瞬即逝的提示 */
+      var box = document.createElement('div');
+      box.className = 'wmc-android-progress';
+      box.innerHTML = '<div class="wmc-android-progress__card">'
+        + '<div class="wmc-android-progress__title">正在准备运行环境</div>'
+        + '<div class="wmc-android-progress__bar"><i></i></div>'
+        + '<div class="wmc-android-progress__hint">首次启动需要安装内置 Java 运行时，请稍候…</div>'
+        + '</div>';
+      document.body.appendChild(box);
+
+      var hint = box.querySelector('.wmc-android-progress__hint');
+      var bar = box.querySelector('.wmc-android-progress__bar i');
+      var done = function (ok, msg) {
+        if (ok) {
+          bar.style.width = '100%';
+          hint.textContent = msg || '已就绪';
+          setTimeout(function () { box.remove(); }, 900);
+        } else {
+          hint.textContent = msg || '准备失败';
+          bar.classList.add('is-fail');
+        }
+      };
+
       window.wmc.runtime.status().then(function (st) {
         if (st && st.installed) {
           localStorage.setItem('wmc-runtime-ready', '1');
+          done(true, '运行环境已就绪');
           return;
         }
-        var tip = document.createElement('div');
-        tip.className = 'wmc-android-tip';
-        tip.textContent = '正在准备运行环境…';
-        document.body.appendChild(tip);
+        /* 安装是阻塞式的，先用不确定进度动画 */
+        bar.classList.add('is-indeterminate');
         window.wmc.runtime.install().then(function (res) {
           var ok = !!(res && res.ok);
-          tip.textContent = ok ? '运行环境已就绪' : '运行环境准备失败，请在「Java 与运行环境」页重试';
+          bar.classList.remove('is-indeterminate');
           if (ok) localStorage.setItem('wmc-runtime-ready', '1');
-          setTimeout(function () { tip.remove(); }, ok ? 2200 : 6000);
+          done(ok, ok ? '运行环境已就绪' : ('准备失败：' + ((res && res.reason) || '未知错误')));
         }).catch(function (e) {
-          tip.textContent = '运行环境准备失败：' + String((e && e.message) || e);
-          setTimeout(function () { tip.remove(); }, 6000);
+          bar.classList.remove('is-indeterminate');
+          done(false, '准备失败：' + String((e && e.message) || e));
         });
-      }).catch(function () { /* 忽略 */ });
+      }).catch(function (e) {
+        done(false, '无法查询运行环境：' + String((e && e.message) || e));
+      });
     } catch (e) { /* 忽略 */ }
   }, 1500);
 
