@@ -1120,7 +1120,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     memBarWrap.append(memBarFill);
     const memText = el('div', { class: 'wmc-set__memText', text: '读取中…' });
     const memBtn = el('button', { class: 'wmc-btn wmc-btn--primary', attrs: { type: 'button' }, text: '立即优化' });
-    const memDeepBtn = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '深度优化（管理员）' });
+    const memDeepBtn = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '以管理员身份重启' });
     const memResult = el('div', { class: 'wmc-set__memResult', text: '' });
 
     const refreshMem = async () => {
@@ -1157,21 +1157,38 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       }
     });
 
+    /* 当前是否管理员 → 决定按钮文案与行为 */
+    let isAdmin = false;
+    (async () => {
+      try {
+        const r = await window.wmc.tools.isAdmin();
+        isAdmin = !!(r && r.admin);
+        memDeepBtn.textContent = isAdmin ? '深度优化（已提权）' : '以管理员身份重启';
+      } catch { /* 忽略 */ }
+    })();
+
     memDeepBtn.addEventListener('click', async () => {
       memDeepBtn.disabled = true;
-      memResult.textContent = '正在请求管理员权限…（会弹 UAC）';
       try {
-        const r = await window.wmc.tools.memoryOptimizeElevated();
-        if (r && r.ok) {
-          if (r.denied) {
-            memResult.textContent = '已取消授权，或没有可回收的进程';
+        if (isAdmin) {
+          memResult.textContent = '正在回收全系统进程内存…';
+          const r = await window.wmc.tools.memoryOptimizeElevated();
+          if (r && r.ok) {
+            memResult.textContent = `完成：回收工作集 ${r.trimmedMb} MB，系统可用 +${r.freedSystemMb} MB`;
           } else {
-            memResult.textContent = `深度优化完成：回收工作集 ${r.trimmedMb} MB，系统可用 +${r.freedSystemMb} MB`;
+            memResult.textContent = '失败：' + ((r && r.reason) || '未知错误');
           }
-        } else {
-          memResult.textContent = '失败：' + ((r && r.reason) || '未知错误');
+          await refreshMem();
+          return;
         }
-        await refreshMem();
+        /* 非管理员：重启自己（弹 UAC），获得管理员权限后再点一次 */
+        memResult.textContent = '正在请求管理员权限…';
+        const r = await window.wmc.tools.relaunchAdmin();
+        if (!r || !r.ok) {
+          memResult.textContent = '重启失败：' + ((r && r.reason) || '未知错误');
+        } else {
+          memResult.textContent = '已请求重启，请在 UAC 里点「是」，然后回来再点一次深度优化';
+        }
       } catch (e) {
         memResult.textContent = '失败：' + String(e?.message || e);
       } finally {

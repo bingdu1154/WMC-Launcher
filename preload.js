@@ -288,6 +288,8 @@ contextBridge.exposeInMainWorld('wmc', {
     memoryInfo: () => invoke('wmc:mem:info'),
     memoryOptimize: () => invoke('wmc:mem:optimize'),
     memoryOptimizeElevated: () => invoke('wmc:mem:optimize-elevated'),
+    relaunchAdmin: () => invoke('wmc:mem:relaunch-admin'),
+    isAdmin: () => invoke('wmc:mem:is-admin'),
     download: (opts) => invoke('wmc:tools:download', opts || {}),
     onProgress: (cb) => {
       const ch = 'wmc:tools:download:progress';

@@ -107,6 +107,8 @@ const CHANNELS = {
   memoryInfo: 'wmc:mem:info',
   memoryOptimize: 'wmc:mem:optimize',
   memoryOptimizeElevated: 'wmc:mem:optimize-elevated',
+  memRelaunchAdmin: 'wmc:mem:relaunch-admin',
+  memIsAdmin: 'wmc:mem:is-admin',
   downloadStart: 'wmc:download:start',
   downloadCancel: 'wmc:download:cancel',
   downloadProgress: 'wmc:download:progress',
@@ -1708,6 +1710,38 @@ Get-Process | Where-Object { $_.WorkingSet64 -gt 80MB -and $_.Id -ne $PID } | Fo
       });
     });
   };
+
+  /* 以管理员身份重启：比"提权跑脚本"可靠得多 ——
+     整个进程有了管理员权限，之后所有全进程回收都能做，且状态可查询。 */
+  handle(CHANNELS.memRelaunchAdmin, async () => {
+    const { spawn } = require('node:child_process');
+    try {
+      const exe = process.execPath;
+      const args = process.argv.slice(1).filter((a) => !a.startsWith('--elevated'));
+      const argLine = args.map((a) => '"' + a + '"').join(' ');
+      const cmd = 'Start-Process -FilePath "' + exe + '" -Verb RunAs -ArgumentList '
+        + "'" + argLine + ' --elevated' + "'";
+      spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { windowsHide: true, detached: true });
+      await new Promise((r) => setTimeout(r, 700));
+      setTimeout(() => { try { app.quit(); } catch { /* 忽略 */ } }, 300);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: String(e && e.message) };
+    }
+  });
+
+  /* 当前是否管理员 */
+  handle(CHANNELS.memIsAdmin, async () => {
+    try {
+      const { execFileSync } = require('node:child_process');
+      const out = execFileSync('powershell.exe', ['-NoProfile', '-Command',
+        '([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)'],
+      { timeout: 8000, windowsHide: true }).toString().trim();
+      return { ok: true, admin: /true/i.test(out) };
+    } catch {
+      return { ok: false, admin: false };
+    }
+  });
 
   /* 管理员深度优化：只在用户点击时弹 UAC */
   handle(CHANNELS.memoryOptimizeElevated, async () => {
