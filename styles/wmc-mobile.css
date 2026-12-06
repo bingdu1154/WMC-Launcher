@@ -1,0 +1,229 @@
+@layer wmc.mobile {
+.wmc-mobile-anchor { --wmc-mobile: 1; }
+} /* end @layer */
+
+
+/* =============================================================================
+   WMC · 手机布局（第 227 轮）
+   -----------------------------------------------------------------------------
+   桌面 → 手机只改布局，不改功能：
+     · 左侧竖栏 → 顶部横向图标条（可横向滚动）
+     · 内容区单列、字号与触控目标放大
+     · 顶栏精简（隐藏英文小标题、窗口按钮变触控尺寸）
+   断点 640px，覆盖绝大多数手机竖屏。
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  /* 整体：单列，导航在上 */
+  .wmc-scope.wmc-app {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  /* 导航：横向条 */
+  .wmc-scope .wmc-app__nav {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--wmc-line);
+    background: var(--wmc-paper) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .wmc-scope .wmc-app__nav::-webkit-scrollbar { display: none; }
+
+  /* 隐藏竖栏专用装饰 */
+  .wmc-scope .wmc-nav__brand,
+  .wmc-scope .wmc-nav__user,
+  .wmc-scope .wmc-nav__group,
+  .wmc-scope .wmc-nav__version,
+  .wmc-scope .wmc-nav__feedback { display: none !important; }
+
+  .wmc-scope .wmc-navList,
+  .wmc-scope .wmc-app__nav > div {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    width: auto;
+  }
+
+  /* 导航项：图标 + 短名，固定宽度 */
+  .wmc-scope .wmc-nav__item {
+    flex: 0 0 auto;
+    width: auto !important;
+    min-width: 58px;
+    height: 52px !important;
+    margin: 0 !important;
+    padding: 6px 8px !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 10px !important;
+  }
+
+  .wmc-scope .wmc-nav__label {
+    display: block !important;
+    font-size: 10.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .wmc-scope .wmc-nav__icon svg { width: 18px; height: 18px; }
+  .wmc-scope .wmc-nav__badge { display: none !important; }
+
+  /* 顶栏：精简 */
+  .wmc-scope .wmc-topbar { padding: 8px 10px; min-height: 46px; }
+  .wmc-scope .wmc-pageTitle__en { display: none; }
+  .wmc-scope .wmc-pageTitle__cn { font-size: 16px; }
+  .wmc-scope .wmc-winbtn { width: 40px !important; height: 34px !important; }
+
+  /* 内容：单列 + 更紧凑 */
+  .wmc-scope .wmc-page { padding: 12px 12px 20px; }
+  .wmc-scope .wmc-page__inner { padding: 0 !important; }
+
+  /* 卡片 / 网格统一单列 */
+  .wmc-scope .wmc-hero,
+  .wmc-scope .wmc-panel,
+  .wmc-scope .wmc-set__section,
+  .wmc-scope .wmc-toolbox__section { border-radius: 14px; }
+
+  .wmc-scope .wmc-quicks,
+  .wmc-scope .wmc-recs__grid,
+  .wmc-scope .wmc-rc__grid,
+  .wmc-scope .wmc-inst__grid,
+  .wmc-scope .wmc-toolbox__grid,
+  .wmc-scope .wmc-sv__list,
+  .wmc-scope .wmc-set__grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    display: grid;
+    gap: 10px;
+  }
+
+  /* 设置页两列 → 单列 */
+  .wmc-scope .wmc-set__row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 6px;
+  }
+
+  /* 触控目标放大 */
+  .wmc-scope .wmc-btn,
+  .wmc-scope .wmc-sealBtn { min-height: 42px; }
+  .wmc-scope .wmc-toolbox__card { padding: 12px; }
+
+  /* 玻璃/背景层仍铺满 */
+  .wmc-bgLayer { position: fixed; inset: 0; }
+}
+
+
+/* =============================================================================
+   以下为未分层规则：@layer 之间的顺序在本项目里不可控，
+   实测放进 layer 会被基础样式压住（手机端仍是 62px 侧栏）。
+   未分层规则优先于所有分层规则，因此布局必须放这里。
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .wmc-scope.wmc-app {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+  }
+
+  .wmc-scope .wmc-app__nav {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--wmc-line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    background: var(--wmc-paper) !important;
+  }
+
+  .wmc-scope .wmc-app__nav::-webkit-scrollbar { display: none; }
+
+  .wmc-scope .wmc-nav__brand,
+  .wmc-scope .wmc-nav__user,
+  .wmc-scope .wmc-nav__group,
+  .wmc-scope .wmc-nav__version,
+  .wmc-scope .wmc-nav__feedback { display: none !important; }
+
+  .wmc-scope .wmc-nav__item {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 58px !important;
+    height: 52px !important;
+    margin: 0 !important;
+    padding: 6px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    border-radius: 10px !important;
+  }
+
+  .wmc-scope .wmc-nav__label {
+    display: block !important;
+    font-size: 10.5px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+
+  .wmc-scope .wmc-nav__badge { display: none !important; }
+  .wmc-scope .wmc-nav__icon svg { width: 18px !important; height: 18px !important; }
+
+  .wmc-scope .wmc-topbar { padding: 8px 10px !important; min-height: 46px !important; }
+  .wmc-scope .wmc-pageTitle__en { display: none !important; }
+  .wmc-scope .wmc-pageTitle__cn { font-size: 16px !important; }
+  .wmc-scope .wmc-winbtn { width: 40px !important; height: 34px !important; }
+
+  .wmc-scope .wmc-page { padding: 12px 12px 20px !important; }
+  .wmc-scope .wmc-page__inner { padding: 0 !important; }
+
+  .wmc-scope .wmc-quicks,
+  .wmc-scope .wmc-recs__grid,
+  .wmc-scope .wmc-rc__grid,
+  .wmc-scope .wmc-inst__grid,
+  .wmc-scope .wmc-toolbox__grid,
+  .wmc-scope .wmc-set__grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .wmc-scope .wmc-set__row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 6px !important;
+  }
+
+  .wmc-scope .wmc-btn,
+  .wmc-scope .wmc-sealBtn { min-height: 42px !important; }
+}
