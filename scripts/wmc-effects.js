@@ -196,20 +196,35 @@ function syncGlass(prefs) {
 export function applyNavLayout(open) {
   const app = document.querySelector('.wmc-app');
   const nav = document.querySelector('.wmc-app__nav');
+  const scope = document.querySelector('.wmc-scope.wmc-app') || app;
   if (!app || !nav) return;
 
   let compact = false;
   try { compact = readPrefs().navCompact === true; } catch { compact = false; }
 
+  /* 关键：胶囊样式由 .is-nav-capsule 驱动。之前只改了 CSS 没加类，
+     而且旧导轨代码还写了内联 width，把胶囊宽度(72)压成 64 —— 两个问题叠加。 */
+  if (scope) scope.classList.toggle('is-nav-capsule', compact);
+
+  /* 清掉旧导轨留下的内联尺寸，交给 CSS 的 fixed/72px/max-height 控制 */
+  ['width', 'position', 'top', 'left', 'z-index', 'border-radius', 'box-shadow',
+    'transform', 'opacity', 'pointer-events', 'transition']
+    .forEach((k) => nav.style.removeProperty(k));
+
+  const body = document.querySelector('.wmc-appBody');
+
   if (!compact) {
     app.style.removeProperty('grid-template-columns');
-    nav.style.removeProperty('width');
+    if (body) body.style.removeProperty('padding-left');
     document.body.classList.remove('wmc-nav-open');
     return;
   }
 
-  app.style.setProperty('grid-template-columns', (open ? '200px' : '64px') + ' minmax(0, 1fr)', 'important');
-  nav.style.setProperty('width', open ? '200px' : '64px', 'important');
+  /* 胶囊是浮层，内容要让出左侧一条通道，否则文字被压住（截图里很明显） */
+  if (body) body.style.setProperty('padding-left', '92px', 'important');
+
+  /* 胶囊脱流 → 内容占满整行 */
+  app.style.setProperty('grid-template-columns', 'minmax(0, 1fr)', 'important');
   document.body.classList.toggle('wmc-nav-open', open === true);
 }
 

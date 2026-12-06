@@ -137,7 +137,7 @@ export function createShell(root, options = {}) {
          内联 + !important 优先级最高，行为确定。 */
       const nav = scope.querySelector('.wmc-app__nav');
       if (!nav) return;
-      if (!scope.classList.contains('is-nav-compact')) {
+      if (!scope.classList.contains('is-nav-capsule')) {
         nav.style.removeProperty('transform');
         nav.style.removeProperty('opacity');
         nav.style.removeProperty('pointer-events');
@@ -170,7 +170,7 @@ export function createShell(root, options = {}) {
     });
     /* 离开简约模式时复位 */
     window.addEventListener('wmc:navigate', () => {
-      if (!scope.classList.contains('is-nav-compact')) sync(false);
+      if (!scope.classList.contains('is-nav-capsule')) sync(false);
     });
   })();
   if (!hooks.pageHost) throw new Error('createShell: 缺少 [data-wmc-page-host]');

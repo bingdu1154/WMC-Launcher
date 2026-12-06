@@ -255,37 +255,3 @@
 
 /* 展开状态标记（样式主体在 body.wmc-nav-open 上） */
 .wmc-scope.is-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }
-
-/* =============================================================================
-   简约导航 · 窄导轨（当前启用）
-   -----------------------------------------------------------------------------
-   胶囊版（上面那组 is-nav-capsule 规则）在本机测试里 max-height 始终算成 0，
-   展不开，属于"发出去就是坏的"，所以先停用，改用这条验证通过的导轨。
-   ========================================================================== */
-
-.wmc-scope.is-nav-compact .wmc-app__nav { width: 64px; }
-.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav { width: 200px; }
-
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__label,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__group,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brandText,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userName,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__state,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__badge,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__feedbackText { display: none !important; }
-
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__item {
-  width: 42px; height: 40px; margin: 3px auto; padding: 0 !important; justify-content: center !important;
-}
-
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__brand,
-.wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-nav__userTop { justify-content: center; }
-
-.wmc-scope.is-nav-compact .wmc-navToggle {
-  display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
-  height: 28px; padding: 0 10px; margin-right: 10px;
-  border: 1px solid var(--wmc-line); border-radius: 8px;
-  background: var(--wmc-paper); color: var(--wmc-ink-2);
-  font-size: 12px; white-space: nowrap; cursor: pointer;
-}
-.wmc-scope.is-nav-compact .wmc-navToggle__text { font-size: 12px; }
