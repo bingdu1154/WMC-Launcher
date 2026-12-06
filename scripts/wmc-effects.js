@@ -151,13 +151,22 @@ function syncGlass(prefs) {
       glassTargetKey = '';
     }
     document.documentElement.style.setProperty('--glass-blur', '0px');
+    document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => el.style.removeProperty('background'));
     return;
   }
 
   const alpha = Number(prefs.glassAlpha ?? 50) / 100;
   /* 背景虚化 → 玻璃雾度（CSS 变量即时生效，不需要重建滤镜） */
-  const blurPx = (Number(prefs.glassBlur ?? 30) / 100) * 8;
+  const blurPx = (Number(prefs.glassBlur ?? 30) / 100) * 18;
   document.documentElement.style.setProperty('--glass-blur', blurPx.toFixed(1) + 'px');
+
+  /* 透明度真实驱动底色：0% → 几乎不透明(94)，100% → 明显通透(55)。
+     之前只影响滤镜 saturate，肉眼几乎看不出来，所以"调了没反应"。 */
+  const tintPct = Math.round(94 - alpha * 39);
+  document.querySelectorAll('.wmc-app__nav, .wmc-topbar').forEach((el) => {
+    el.style.setProperty('background',
+      `color-mix(in srgb, var(--wmc-paper) ${tintPct}%, transparent)`, 'important');
+  });
 
   const next = glassElements();
   const key = next.map((el) => el.className).join('|');
