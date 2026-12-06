@@ -1,5 +1,7 @@
 (function () {
 'use strict';
+/* 只在安卓 WebView 生效：桌面端 window.wmc 由 preload 提供且只读，再赋值会抛错 */
+if (typeof WMCAndroid === 'undefined' || !WMCAndroid.invoke) return;
 /* WMC Android · 把 Electron preload 原样搬到 WebView：
    window.wmc 的每个方法都转成异步调用原生 Java 桥。 */
 var __pending = new Map();

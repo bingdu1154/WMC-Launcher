@@ -47,43 +47,7 @@
   <link rel="stylesheet" href="styles/wmc-runtime-panel.css" />
   <!-- 账户中心页 -->
   <link rel="stylesheet" href="styles/wmc-account-page.css" />
-  <script>
-  /* 启动期错误横幅：模块加载失败时也要能看见原因（安卓 WebView 尤其需要） */
-  (function () {
-    function show(msg) {
-      try {
-        var bar = document.getElementById('wmcBootError');
-        if (!bar) {
-          bar = document.createElement('div');
-          bar.id = 'wmcBootError';
-          bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999999;padding:10px 14px;'
-            + 'background:#C4453A;color:#fff;font:12px/1.6 system-ui,sans-serif;white-space:pre-wrap;'
-            + 'max-height:45vh;overflow:auto';
-          (document.body || document.documentElement).appendChild(bar);
-        }
-        bar.textContent += '\n' + msg;
-      } catch (e) { /* 忽略 */ }
-    }
-    window.addEventListener('error', function (e) {
-      var t = e && e.target;
-      if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
-        show('资源加载失败：' + (t.src || t.href));
-      } else {
-        show('脚本错误：' + ((e && e.message) || '未知'));
-      }
-    }, true);
-    window.addEventListener('unhandledrejection', function (e) {
-      show('未处理异常：' + ((e && e.reason && (e.reason.message || e.reason)) || '未知'));
-    });
-    /* 5 秒后还没挂载任何页面 → 说明主模块没跑起来 */
-    setTimeout(function () {
-      var host = document.querySelector('[data-wmc-page-host]');
-      if (!host || host.childElementCount === 0) {
-        show('界面未初始化：app-shell.js 可能没有执行（检查 scripts 是否完整）');
-      }
-    }, 5000);
-  })();
-  </script>
+
 </head>
 
 <body class="wmc-appBody">
@@ -321,31 +285,7 @@
   <!-- 安卓 WebView 桥：桌面端没有 WMCAndroid 时脚本自检退出 -->
   <script src="scripts/wmc-android-preload.js"></script>
   <script src="scripts/wmc-android.js"></script>
-<script>
-  /* 用动态 import 加载主模块：ES 模块的加载/求值错误能被 catch 到，
-     直接 <script type="module"> 失败时页面上什么都看不到（安卓上排查过很久）。 */
-  (function () {
-    function fail(msg) {
-      try {
-        var bar = document.getElementById('wmcBootError');
-        if (!bar) {
-          bar = document.createElement('div');
-          bar.id = 'wmcBootError';
-          bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999999;padding:12px 16px;'
-            + 'background:#C4453A;color:#fff;font:12px/1.65 system-ui,sans-serif;white-space:pre-wrap;'
-            + 'max-height:60vh;overflow:auto';
-          (document.body || document.documentElement).appendChild(bar);
-        }
-        bar.textContent = '启动失败：' + msg;
-      } catch (e) { /* 忽略 */ }
-    }
-    import('./scripts/app-shell.js').then(function () {
-      window.__wmcShellLoaded = true;
-    }).catch(function (e) {
-      fail((e && (e.message || e.stack)) || String(e));
-      console.error(e);
-    });
-  })();
-</script>
+
+<script src="scripts/wmc-boot.js"></script>
 </body>
 </html>
