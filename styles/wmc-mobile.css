@@ -159,3 +159,24 @@
   .wmc-scope .wmc-rc__grid,
   .wmc-scope .wmc-toolbox__grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
+/* =============================================================================
+   安全区（安卓刘海屏 / 手势条）
+   横屏时左右可能有刘海，竖屏时底部有手势条 → 用 env() 让出空间
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 560px) {
+  .wmc-scope .wmc-topbar {
+    padding-left: calc(10px + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+  }
+  .wmc-scope .wmc-app__nav {
+    padding-left: env(safe-area-inset-left, 0px) !important;
+  }
+  .wmc-scope .wmc-page {
+    padding-left: calc(12px + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .wmc-scope .wmc-page { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
+}
