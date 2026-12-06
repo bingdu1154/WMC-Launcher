@@ -28,6 +28,7 @@ import { mountBackground } from './wmc-background.js';
 import { mountBgm } from './wmc-bgm.js';
 import { mountCustomTitle } from './wmc-custom-title.js';
 import { mountEffects } from './wmc-effects.js';
+import { mountEula } from './wmc-eula.js';
 import { scheduleStartupUpdateCheck } from './wmc-update-startup.js';
 import { mountDownloadRegistry } from './wmc-download-registry.js';
 import { openUpdateDialog } from './wmc-update-dialog.js';
@@ -253,6 +254,7 @@ mountBackground();
 mountBgm();
 mountCustomTitle();
 mountEffects();
+mountEula();   /* 每次启动都先弹用户协议 */
 
 /* 7) 第一次启动：讲清楚这是什么、守着什么原则（只出现一次） */
 maybeShowWelcome();

@@ -1,0 +1,104 @@
+@layer wmc.eula {
+.wmc-eula-anchor { --wmc-eula: 1; }
+} /* end @layer */
+
+/* WMC · 用户协议弹窗（第 229 轮）
+   每次启动强制展示：同意才能进入，不同意退出。 */
+.wmc-eula {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(18, 18, 18, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.wmc-eula.is-leaving { opacity: 0; transition: opacity 180ms ease; }
+
+.wmc-eula__card {
+  width: min(680px, 100%);
+  max-height: min(90dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: var(--wmc-paper, #FCFBF8);
+  color: var(--wmc-ink, #23201C);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.36);
+}
+
+.wmc-eula__title { font-size: 19px; font-weight: 700; }
+.wmc-eula__sub { font-size: 12.5px; line-height: 1.6; color: rgba(35, 32, 28, 0.62); }
+
+.wmc-eula__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  border-top: 1px solid rgba(35, 32, 28, 0.10);
+  border-bottom: 1px solid rgba(35, 32, 28, 0.10);
+  margin: 4px 0;
+}
+
+.wmc-eula__h {
+  margin: 12px 0 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.wmc-eula__p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: rgba(35, 32, 28, 0.82);
+}
+
+.wmc-eula__actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+.wmc-eula__btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(35, 32, 28, 0.16);
+  background: transparent;
+  color: rgba(35, 32, 28, 0.82);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.wmc-eula__btn--ok {
+  background: var(--wmc-jade, #3D6B4F);
+  border-color: var(--wmc-jade, #3D6B4F);
+  color: #fff;
+}
+
+.wmc-eula__btn:hover { filter: brightness(1.05); }
+
+/* 协议未同意时，背后内容不可交互 */
+.wmc-eula-open .wmc-scope { filter: saturate(0.9); }
+
+.wmc-eula__blocked {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wmc-bg, #E7E3DB);
+  color: var(--wmc-ink, #23201C);
+  font-size: 15px;
+}
+
+/* 手机横屏：卡片更矮、正文更小 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .wmc-eula { padding: 10px; }
+  .wmc-eula__card { max-height: 96dvh; padding: 14px 16px; gap: 8px; }
+  .wmc-eula__title { font-size: 16px; }
+  .wmc-eula__sub { font-size: 11.5px; }
+  .wmc-eula__h { font-size: 12.5px; margin-top: 8px; }
+  .wmc-eula__p { font-size: 12px; line-height: 1.6; }
+  .wmc-eula__btn { min-height: 34px; font-size: 12.5px; padding: 0 14px; }
+}
