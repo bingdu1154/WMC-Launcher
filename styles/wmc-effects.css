@@ -1,0 +1,139 @@
+@layer wmc.effects {
+
+/* =============================================================================
+   WMC · 视觉特效（第 214 轮，按图 1）
+   -----------------------------------------------------------------------------
+   ① 液态玻璃（实验）：导航/顶栏/卡片用可控的模糊 + 白透明度
+   ② 简约导航栏：图标轨，可隐藏名称、可单击收回
+   ③ 页面贴边渐隐：滚动到顶/底时内容淡出
+   ④ 窗口按钮常显：三个按钮始终明显可见
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 窗口按钮 */
+/* 用户要求：最小化/最大化/关闭永远置顶可见、状态明显。
+   原来只有 13px 图标 + 低对比色，压在背景图上几乎看不见。 */
+.wmc-topbar__actions {
+  position: relative;
+  z-index: 30;
+}
+
+.wmc-winbtn {
+  width: 34px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  color: var(--wmc-ink-2, rgba(35, 32, 28, 0.72)) !important;
+  background: color-mix(in srgb, var(--wmc-paper) 70%, transparent) !important;
+  border: 1px solid var(--wmc-line, rgba(35, 32, 28, 0.10)) !important;
+  margin-left: 4px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.wmc-winbtn svg { width: 14px !important; height: 14px !important; }
+
+.wmc-winbtn:hover {
+  color: var(--wmc-ink) !important;
+  background: color-mix(in srgb, var(--wmc-jade) 18%, var(--wmc-paper)) !important;
+  border-color: var(--wmc-jade-line) !important;
+}
+
+.wmc-winbtn--close:hover {
+  color: #fff !important;
+  background: #C4453A !important;
+  border-color: #C4453A !important;
+}
+
+/* 顶栏整体略抬高，避免按钮被页面内容压住 */
+.wmc-topbar { position: relative; z-index: 20; }
+
+/* ---------------------------------------------------------------- 液态玻璃 */
+.wmc-scope.is-glass .wmc-app__nav {
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, calc(0.10 + var(--wmc-glass-alpha, 0.5) * 0.22)),
+    rgba(255, 255, 255, calc(0.06 + var(--wmc-glass-alpha, 0.5) * 0.18))) !important;
+  backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
+  border-right: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+
+.wmc-scope.is-glass .wmc-topbar {
+  background: rgba(255, 255, 255, calc(0.20 + var(--wmc-glass-alpha, 0.5) * 0.5)) !important;
+  backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
+}
+
+.wmc-scope.is-glass.is-dark .wmc-topbar {
+  background: rgba(18, 20, 19, calc(0.30 + var(--wmc-glass-alpha, 0.5) * 0.4)) !important;
+}
+
+.wmc-scope.is-glass .wmc-panel,
+.wmc-scope.is-glass .wmc-card,
+.wmc-scope.is-glass .wmc-set__section {
+  background: rgba(255, 255, 255, calc(0.28 + var(--wmc-glass-alpha, 0.5) * 0.55)) !important;
+  backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 0.7)) saturate(140%);
+  -webkit-backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 0.7)) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.30) !important;
+}
+
+.wmc-scope.is-glass.is-dark .wmc-panel,
+.wmc-scope.is-glass.is-dark .wmc-card,
+.wmc-scope.is-glass.is-dark .wmc-set__section {
+  background: rgba(28, 31, 30, calc(0.40 + var(--wmc-glass-alpha, 0.5) * 0.45)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* ---------------------------------------------------------------- 简约导航 */
+.wmc-scope.is-nav-compact .wmc-app {
+  grid-template-columns: 64px minmax(0, 1fr) !important;
+}
+
+.wmc-scope.is-nav-compact .wmc-app__nav { width: 64px; }
+
+.wmc-scope.is-nav-compact .wmc-nav__label,
+.wmc-scope.is-nav-compact .wmc-nav__group,
+.wmc-scope.is-nav-compact .wmc-nav__badge,
+.wmc-scope.is-nav-compact .wmc-nav__state,
+.wmc-scope.is-nav-compact .wmc-nav__version,
+.wmc-scope.is-nav-compact .wmc-nav__userName,
+.wmc-scope.is-nav-compact .wmc-nav__feedbackText,
+.wmc-scope.is-nav-compact .wmc-nav__brandText { display: none !important; }
+
+.wmc-scope.is-nav-compact .wmc-nav__item {
+  justify-content: center !important;
+  padding: 0 !important;
+  width: 44px;
+  height: 40px;
+  margin: 2px auto;
+  border-radius: 11px;
+}
+
+.wmc-scope.is-nav-compact .wmc-nav__brand { justify-content: center; padding: 10px 0 8px; }
+.wmc-scope.is-nav-compact .wmc-nav__user { margin: 6px 6px 0; padding: 6px; }
+.wmc-scope.is-nav-compact .wmc-nav__userTop { justify-content: center; }
+
+/* 只有勾了「名称隐藏」才真的隐藏；简约模式默认仍显示名称（图 1 的说明） */
+.wmc-scope.is-nav-compact:not(.is-nav-nolabel) .wmc-nav__label {
+  display: block !important;
+  font-size: 0.52rem;
+  text-align: center;
+  line-height: 1.1;
+  margin-top: 2px;
+}
+
+/* ---------------------------------------------------------------- 贴边渐隐 */
+.wmc-scope.is-edge-fade .wmc-page {
+  -webkit-mask-image: linear-gradient(180deg,
+    transparent 0,
+    #000 34px,
+    #000 calc(100% - 40px),
+    transparent 100%);
+  mask-image: linear-gradient(180deg,
+    transparent 0,
+    #000 34px,
+    #000 calc(100% - 40px),
+    transparent 100%);
+}
+
+/* 有背景时贴边渐隐别和半透明面板打架：内边距补一点 */
+.wmc-scope.is-edge-fade .wmc-page__inner { padding-top: 6px; }
+
+} /* end @layer */

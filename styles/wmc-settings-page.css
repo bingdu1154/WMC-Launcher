@@ -1126,3 +1126,57 @@
   font-size: 12px;
   color: var(--wmc-ink-3);
 }
+
+/* =============================================================================
+   视觉特效区块（第 214 轮）
+   ========================================================================== */
+
+.wmc-set__fx {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wmc-set__fxRow {
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--wmc-line);
+}
+
+.wmc-set__fxRow:last-child { border-bottom: 0; }
+
+.wmc-set__fxHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--wmc-ink);
+  cursor: pointer;
+}
+
+.wmc-set__fxChk { width: 16px; height: 16px; accent-color: var(--wmc-jade); }
+
+.wmc-set__fxHint {
+  margin-top: 5px;
+  padding-left: 25px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--wmc-ink-3);
+}
+
+.wmc-set__fxSliderRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding-left: 25px;
+}
+
+.wmc-set__fxRange { flex: 0 1 260px; accent-color: var(--wmc-jade); }
+
+.wmc-set__fxVal {
+  font-family: var(--wmc-font-mono, monospace);
+  font-size: 12px;
+  color: var(--wmc-jade);
+  min-width: 44px;
+}

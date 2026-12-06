@@ -33,6 +33,16 @@ export const DEFAULT_PREFS = {
   bgmVolume: 0.35,     // 0~1
   bgmOn: true,
   customTitle: '',     // 自定义标题，最多 20 字；空 = 用默认 WMC
+  /* ★ 第 214 轮（图 1）：视觉特效 */
+  glassOn: false,        // 液态玻璃效果（实验）
+  glassBlur: 30,         // 背景虚化 0~100（%）
+  glassAlpha: 50,        // 玻璃透明度 0~100（%）
+  navCompact: false,     // 简约导航栏
+  navHideLabel: false,   // 导航栏按钮名称隐藏
+  navAutoCollapse: false,// 导航栏单击自动收回
+  rememberWindow: true,  // 记住窗口大小
+  startFullscreen: false,// 启动时全屏
+  edgeFade: true,        // 页面贴边渐隐
   /* 全景专用：主题 / 转速(1-10) / 是否跟随鼠标 */
   panoTheme: 'overworld',
   panoSpeed: 5,
@@ -210,6 +220,15 @@ export function applyPrefs(prefs = readPrefs()) {
     /* ④ 圆角 */
     scope.classList.toggle('is-radius-sharp', prefs.radius === 'sharp');
     scope.classList.toggle('is-radius-soft', prefs.radius === 'soft');
+
+    /* ★ 第 214 轮：视觉特效 */
+    const glassOn = prefs.glassOn === true;
+    scope.classList.toggle('is-glass', glassOn);
+    scope.style.setProperty('--wmc-glass-blur', String(Math.round((Number(prefs.glassBlur ?? 30) / 100) * 40)) + 'px');
+    scope.style.setProperty('--wmc-glass-alpha', String((Number(prefs.glassAlpha ?? 50) / 100).toFixed(2)));
+    scope.classList.toggle('is-nav-compact', prefs.navCompact === true);
+    scope.classList.toggle('is-nav-nolabel', prefs.navCompact === true && prefs.navHideLabel === true);
+    scope.classList.toggle('is-edge-fade', prefs.edgeFade !== false);
 
     /* ⑤ 密度 */
     scope.classList.toggle('is-compact', prefs.density === 'compact');

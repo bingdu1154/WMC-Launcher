@@ -275,6 +275,8 @@ contextBridge.exposeInMainWorld('wmc', {
     minimize: () => invoke('wmc:window:minimize'),
     maximize: () => invoke('wmc:window:maximize'),
     close: () => invoke('wmc:window:close'),
+    /** { remember?, startFullscreen? } → 写入窗口状态文件，下次启动生效 */
+    prefs: (patch) => invoke('wmc:window:prefs', patch || {}),
   },
 
   /* ---------------------------------------------------------------- 启动游戏 */

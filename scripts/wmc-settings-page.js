@@ -1046,6 +1046,64 @@ export function mountSettingsPage(host, api = {}, params = {}) {
 
     const titleRow = el('div', { class: 'wmc-set__titleRow' }, [titleInput, titleCount]);
 
+    /* ══════════════════════════════════════════════════════════════════════
+       ★ 第 214 轮（图 1）：视觉特效
+       ══════════════════════════════════════════════════════════════════════ */
+    const fxSwitch = (key, label, hint) => {
+      const chk = el('input', { class: 'wmc-set__fxChk', attrs: { type: 'checkbox' } });
+      chk.checked = readPrefs()[key] === true;
+      chk.addEventListener('change', () => {
+        writePrefs({ ...readPrefs(), [key]: chk.checked });
+        applyPrefs();
+        /* 窗口相关的两个开关要写进 main 的状态文件，下次启动才生效 */
+        if (key === 'rememberWindow' || key === 'startFullscreen') {
+          try {
+            const api = window.wmc && window.wmc.window && window.wmc.window.prefs;
+            if (typeof api === 'function') {
+              api(key === 'rememberWindow'
+                ? { remember: chk.checked }
+                : { startFullscreen: chk.checked }).catch(() => {});
+            }
+          } catch { /* 忽略 */ }
+        }
+        render();
+      });
+      return el('div', { class: 'wmc-set__fxRow' }, [
+        el('label', { class: 'wmc-set__fxHead' }, [chk, el('span', { text: label })]),
+        hint ? el('div', { class: 'wmc-set__fxHint', text: hint }) : null,
+      ].filter(Boolean));
+    };
+
+    const fxSlider = (key, label, min, max, step, unit, fmt) => {
+      const cur = Number(readPrefs()[key] ?? min);
+      const inp = el('input', { class: 'wmc-set__fxRange', attrs: { type: 'range', min: String(min), max: String(max), step: String(step) } });
+      inp.value = String(cur);
+      const val = el('span', { class: 'wmc-set__fxVal', text: fmt ? fmt(cur) : (cur + unit) });
+      inp.addEventListener('input', () => {
+        const v = Number(inp.value);
+        val.textContent = fmt ? fmt(v) : (v + unit);
+        writePrefs({ ...readPrefs(), [key]: v });
+        applyPrefs();
+      });
+      return el('div', { class: 'wmc-set__fxRow' }, [
+        el('div', { class: 'wmc-set__fxHead' }, [el('span', { text: label })]),
+        el('div', { class: 'wmc-set__fxSliderRow' }, [inp, val]),
+      ]);
+    };
+
+    const glassOn = readPrefs().glassOn === true;
+    const fxBlock = el('div', { class: 'wmc-set__fx' }, [
+      fxSwitch('glassOn', '液态玻璃效果（实验）', '更通透鲜艳的水晶质感，只作用于标题栏、侧边栏、卡片、弹窗等主要区域。'),
+      glassOn ? fxSlider('glassBlur', '背景虚化', 0, 100, 1, '%', (v) => v + '%') : null,
+      glassOn ? fxSlider('glassAlpha', '玻璃透明度', 0, 100, 1, '%', (v) => v + '%') : null,
+      fxSwitch('navCompact', '简约导航栏', '开启后左侧改为纯图标轨；关闭使用经典竖栏（图标 + 名称）。'),
+      readPrefs().navCompact ? fxSwitch('navHideLabel', '导航栏按钮名称隐藏', '开启后简约导航只显示图标，不显示按钮名称。') : null,
+      readPrefs().navCompact ? fxSwitch('navAutoCollapse', '导航栏单击自动收回', '开启后点击导航项会自动收起为图标状态。') : null,
+      fxSwitch('rememberWindow', '记住启动器窗口大小', '下次打开恢复上次关闭时的窗口尺寸与位置。'),
+      fxSwitch('startFullscreen', '启动时全屏', '每次打开启动器都以全屏显示（优先于窗口大小记忆）。'),
+      fxSwitch('edgeFade', '页面贴边渐隐', '滚动到顶部/底部时内容逐渐淡出；关掉后内容始终完整显示。'),
+    ].filter(Boolean));
+
     /* ---- JVM 性能预设（第 206 轮） ---- */
     const jvmPresetsList = [
       { value: 'none', label: '关闭' },
@@ -1133,6 +1191,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         el('div', { class: 'wmc-set__actions' }, [resetBtn]),
       ], t('settings.personalHint')),
       /* ★ 第 206 轮：游戏性能（JVM 预设） */
+      section('视觉特效', [fxBlock], '这些开关只影响界面观感，不改游戏本身。'),
       section('游戏性能', [
         row('JVM 优化', jvmSeg, 'G1GC 分代调优，减少游戏中途的 GC 卡顿。改完下次启动生效。'),
         el('div', { class: 'wmc-set__jvmHint', text: jvmHintText() }),

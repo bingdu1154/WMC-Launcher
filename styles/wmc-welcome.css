@@ -1,3 +1,5 @@
+@layer wmc.welcome {
+
 /* =============================================================================
    WMC · 首次启动欢迎页
    -----------------------------------------------------------------------------
@@ -169,3 +171,5 @@
 
 .wmc-welcome__btn:hover { background: var(--wmc-jade-deep, #2F5741); }
 .wmc-welcome__btn:active { transform: translateY(1px); }
+
+} /* end @layer */

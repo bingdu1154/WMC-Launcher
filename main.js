@@ -248,9 +248,23 @@ function createWindow() {
   __mark("createWindow 开始");
   log('创建窗口 · 入口 =', ENTRY, '· 游戏目录 =', gameDir);
 
+  /* ★ 第 214 轮（图 1）：记住窗口大小 + 启动全屏。
+     存成 userData/window-state.json（配置没有持久化，所以单独放一份）。 */
+  const stateFile = (() => {
+    try { return path.join(app.getPath('userData'), 'window-state.json'); } catch { return path.join(ROOT, 'window-state.json'); }
+  })();
+  let winState = {};
+  try { winState = JSON.parse(fs.readFileSync(stateFile, 'utf8')) || {}; } catch { winState = {}; }
+  const rememberOn = winState.remember !== false;
+  const useW = rememberOn && Number(winState.width) >= 1080 ? Number(winState.width) : 1360;
+  const useH = rememberOn && Number(winState.height) >= 660 ? Number(winState.height) : 880;
+
   const win = new BrowserWindow({
-    width: 1360,
-    height: 880,
+    width: useW,
+    height: useH,
+    x: rememberOn && Number.isFinite(winState.x) ? winState.x : undefined,
+    y: rememberOn && Number.isFinite(winState.y) ? winState.y : undefined,
+    fullscreen: winState.startFullscreen === true,
     minWidth: 1080,
     minHeight: 660,
     show: false,                                  // 先不显示，等首帧渲染完再 show（防白屏/闪一下）
@@ -272,6 +286,25 @@ function createWindow() {
       devTools: !app.isPackaged,
     },
   });
+
+  /* 关闭前把当前尺寸/位置存下来 */
+  try {
+    const saveState = () => {
+      try {
+        if (win.isDestroyed()) return;
+        const b = win.getNormalBounds ? win.getNormalBounds() : win.getBounds();
+        const next = {
+          ...winState,
+          width: b.width, height: b.height, x: b.x, y: b.y,
+          fullscreen: win.isFullScreen(),
+          updatedAt: new Date().toISOString(),
+        };
+        fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+        fs.writeFileSync(stateFile, JSON.stringify(next, null, 2), 'utf8');
+      } catch { /* 忽略 */ }
+    };
+    win.on('close', saveState);
+  } catch { /* 忽略 */ }
 
   // ① 首帧好了再显示（--verify 模式下不显示，只做链路验收）
   /* [第 140 轮] 显示时机修正

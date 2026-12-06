@@ -101,6 +101,10 @@ const CSS_FILES = [
   'styles/wmc-multiplayer.css',
   'styles/wmc-feedback.css',
   'styles/wmc-update-notes.css',
+  /* ★ 第 214 轮：新增的样式表也要纳入扫描，否则类名拼错没人发现 */
+  'styles/wmc-welcome.css',
+  'styles/wmc-background.css',
+  'styles/wmc-effects.css',
   'styles/preview.css',
 ];
 const PANEL_CSS_FILES = CSS_FILES.filter((f) => !f.endsWith('preview.css'));

@@ -106,6 +106,7 @@ const CHANNELS = {
   windowMinimize: 'wmc:window:minimize',
   windowMaximize: 'wmc:window:maximize',
   windowClose: 'wmc:window:close',
+  windowPrefs: 'wmc:window:prefs',
   launchGame: 'wmc:game:launch',
   /* Step 2：Java 进程实时输出（主 → 渲染，单向推送） */
   javaLog: 'wmc:java-log',
@@ -1612,6 +1613,32 @@ const terracottaDl = require('./wmc-terracotta-download');
     return 'ok';
   });
   handle(CHANNELS.windowClose, async (event) => { BrowserWindow.fromWebContents(event.sender)?.close(); return 'ok'; });
+
+  /* ★ 第 214 轮：把「记住窗口大小 / 启动全屏」写进窗口状态文件，
+     下次启动 main.js 读它决定初始尺寸与是否全屏。 */
+  handle(CHANNELS.windowPrefs, async (event, patch = {}) => {
+    let dir = launcherDir;
+    try { dir = app.getPath('userData'); } catch { /* 忽略 */ }
+    const file = path.join(dir, 'window-state.json');
+    let cur = {};
+    try { cur = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch { cur = {}; }
+    const next = { ...cur };
+    if (typeof patch.remember === 'boolean') next.remember = patch.remember;
+    if (typeof patch.startFullscreen === 'boolean') next.startFullscreen = patch.startFullscreen;
+    next.updatedAt = new Date().toISOString();
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(next, null, 2), 'utf8');
+    } catch (e) {
+      return { ok: false, reason: String(e?.message || e) };
+    }
+    const win = BrowserWindow.fromWebContents(event.sender);
+    /* 立刻生效：勾了启动全屏就现在进入全屏（取消就退出） */
+    if (win && typeof patch.startFullscreen === 'boolean') {
+      try { win.setFullScreen(patch.startFullscreen); } catch { /* 忽略 */ }
+    }
+    return { ok: true, state: next };
+  });
 
   handle(CHANNELS.launchGame, async (_event, opts = {}) => {
     if (deps.launcher?.launch) {
