@@ -11,7 +11,10 @@
 import { el } from './wmc-dom.js';
 import { TOOLBOX } from './wmc-tools-data.js';
 
-export function mountTools(host, { bridge } = {}) {
+export function mountTools(host, options = {}) {
+  /* 传进来的 bridge 可能只有 configGet/instancesList 等，缺 shell/tools；
+     统一用 window.wmc 兜底，避免 "reading 'pickDir'" 这类报错。 */
+  const bridge = Object.assign({}, (typeof window !== 'undefined' && window.wmc) || {}, options.bridge || {});
   if (!host) throw new Error('mountTools: 缺少宿主节点');
 
   const page = el('div', { class: 'wmc-page' });
@@ -42,7 +45,7 @@ export function mountTools(host, { bridge } = {}) {
   const icon = (item) => {
     const box = el('div', { class: 'wmc-toolbox__icon' });
     const letter = el('span', { class: 'wmc-toolbox__letter', text: (item.name || '?').slice(0, 1).toUpperCase() });
-    const img = el('img', { class: 'wmc-toolbox__img', attrs: { alt: '', loading: 'lazy' } });
+    const img = el('img', { class: 'wmc-toolbox__img', attrs: { alt: '' } });
     const domain = String(item.domain || '').trim();
     if (domain) {
       img.addEventListener('load', () => {
@@ -103,9 +106,12 @@ export function mountTools(host, { bridge } = {}) {
 
   pickBtn.addEventListener('click', async () => {
     try {
-      const r = (bridge.shell && typeof bridge.shell.pickDirectory === 'function')
-        ? await bridge.shell.pickDirectory({ initial: dirInput.value.trim() || undefined })
-        : await bridge.tools.pickDir();
+      const w = (typeof window !== 'undefined' && window.wmc) || {};
+      const shellApi = (w.shell) || bridge.shell;
+      const toolsApi = (w.tools) || bridge.tools;
+      const r = (shellApi && typeof shellApi.pickDirectory === 'function')
+        ? await shellApi.pickDirectory({ initial: dirInput.value.trim() || undefined })
+        : (toolsApi && typeof toolsApi.pickDir === 'function' ? await toolsApi.pickDir() : null);
       /* 两个入口返回结构不同：shell 返回路径字符串，tools 返回 {ok,dir} */
       const dir = typeof r === 'string' ? r : (r && r.ok ? r.dir : '');
       if (dir) dirInput.value = dir;
