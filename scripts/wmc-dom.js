@@ -14,6 +14,9 @@ export const ICONS = {
   check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z',
   plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z',
   minus: 'M5 11h14v2H5z',
+  /* ★ 第 215 轮：简约导航折叠按钮用到的两个图标 */
+  menu: 'M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z',
+  'chevron-down': 'M6.4 9.2 12 14.8l5.6-5.6 1.4 1.4-7 7-7-7z',
   info: 'M11 7h2v2h-2V7zm0 4h2v6h-2v-6zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z',
   bolt: 'M13 2 4 14h6l-1 8 9-12h-6l1-8z',
   cpu: 'M5 5h14v14H5V5zm4 4v6h6V9H9z',

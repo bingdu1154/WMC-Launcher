@@ -31,6 +31,7 @@
     --wmc-font-serif: var(--wmc-font-sans);
     /* ★ 第 214 轮补充：此前只在运行时/局部用到、tokens 里没声明的变量 */
     --wmc-font-display: var(--wmc-font-sans);
+    --wmc-line-strong: var(--wmc-line);
     --wmc-bg-dim: 0.34;        /* 背景压暗，JS 可覆盖 */
     --wmc-glass-alpha: 0.5;    /* 液态玻璃白透明度 */
     --wmc-glass-blur: 12px;    /* 液态玻璃模糊半径 */

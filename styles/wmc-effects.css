@@ -1,21 +1,21 @@
 @layer wmc.effects {
 
 /* =============================================================================
-   WMC · 视觉特效（第 214 轮，按图 1）
+   WMC · 视觉特效（第 215 轮，严格对齐 VersePc2）
    -----------------------------------------------------------------------------
-   ① 液态玻璃（实验）：导航/顶栏/卡片用可控的模糊 + 白透明度
-   ② 简约导航栏：图标轨，可隐藏名称、可单击收回
-   ③ 页面贴边渐隐：滚动到顶/底时内容淡出
-   ④ 窗口按钮常显：三个按钮始终明显可见
+   ① 窗口按钮常显明显
+   ② 液态玻璃：由 SVG 位移贴图驱动（scripts/wmc-liquid-glass.js），
+      这里只提供底色与 --glass-blur，不再自己写 backdrop-filter: blur()
+   ③ 简约导航：折叠按钮 + 向下抽出（参考实现是"浮动导轨"，不是缩窄侧栏）
+   ④ 贴边渐隐：由 JS 按加速曲线写 mask，这里不再用固定渐变
    ========================================================================== */
 
+/* 类名标记：真正的折射由 SVG 滤镜实现，这里只声明类，方便选择器命中 */
+.wmc-scope.is-glass .wmc-app__nav,
+.wmc-scope.is-glass .wmc-topbar { --glass-blur: 1.5px; }
+
 /* ---------------------------------------------------------------- 窗口按钮 */
-/* 用户要求：最小化/最大化/关闭永远置顶可见、状态明显。
-   原来只有 13px 图标 + 低对比色，压在背景图上几乎看不见。 */
-.wmc-topbar__actions {
-  position: relative;
-  z-index: 30;
-}
+.wmc-topbar__actions { position: relative; z-index: 30; }
 
 .wmc-winbtn {
   width: 34px !important;
@@ -32,8 +32,8 @@
 
 .wmc-winbtn:hover {
   color: var(--wmc-ink) !important;
-  background: color-mix(in srgb, var(--wmc-jade) 18%, var(--wmc-paper)) !important;
-  border-color: var(--wmc-jade-line) !important;
+  background: color-mix(in srgb, var(--wmc-paper), #fff 40%) !important;
+  border-color: var(--wmc-line-strong) !important;
 }
 
 .wmc-winbtn--close:hover {
@@ -42,98 +42,140 @@
   border-color: #C4453A !important;
 }
 
-/* 顶栏整体略抬高，避免按钮被页面内容压住 */
 .wmc-topbar { position: relative; z-index: 20; }
 
-/* ---------------------------------------------------------------- 液态玻璃 */
-.wmc-scope.is-glass .wmc-app__nav {
-  background: linear-gradient(180deg,
-    rgba(255, 255, 255, calc(0.10 + var(--wmc-glass-alpha, 0.5) * 0.22)),
-    rgba(255, 255, 255, calc(0.06 + var(--wmc-glass-alpha, 0.5) * 0.18))) !important;
-  backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
-  border-right: 1px solid rgba(255, 255, 255, 0.22) !important;
+/* =============================================================================
+   主题色不作用于导航与顶栏（用户要求：只有其余区域跟主题色）
+   ========================================================================== */
+
+.wmc-app__nav .wmc-nav__item.wmc-nav__item--active,
+.wmc-app__nav .wmc-nav__item.is-active,
+.wmc-app__nav .wmc-nav__item[aria-current="page"] {
+  background: color-mix(in srgb, var(--wmc-paper), #000 6%) !important;
+  color: var(--wmc-ink) !important;
+  box-shadow: none !important;
 }
 
-.wmc-scope.is-glass .wmc-topbar {
-  background: rgba(255, 255, 255, calc(0.20 + var(--wmc-glass-alpha, 0.5) * 0.5)) !important;
-  backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
-  -webkit-backdrop-filter: blur(var(--wmc-glass-blur, 12px)) saturate(150%);
+.wmc-app__nav .wmc-nav__item.wmc-nav__item--active .wmc-nav__icon,
+.wmc-app__nav .wmc-nav__item.is-active .wmc-nav__icon,
+.wmc-app__nav .wmc-nav__item[aria-current="page"] .wmc-nav__icon { color: var(--wmc-ink) !important; }
+
+.wmc-app__nav .wmc-nav__item.wmc-nav__item--active::before,
+.wmc-app__nav .wmc-nav__item.is-active::before {
+  background: var(--wmc-ink) !important;
+  opacity: 0.55 !important;
 }
 
-.wmc-scope.is-glass.is-dark .wmc-topbar {
-  background: rgba(18, 20, 19, calc(0.30 + var(--wmc-glass-alpha, 0.5) * 0.4)) !important;
+.wmc-app__nav .wmc-nav__brandMark {
+  background: color-mix(in srgb, var(--wmc-ink) 82%, #fff) !important;
+  color: var(--wmc-paper) !important;
 }
 
-.wmc-scope.is-glass .wmc-panel,
-.wmc-scope.is-glass .wmc-card,
-.wmc-scope.is-glass .wmc-set__section {
-  background: rgba(255, 255, 255, calc(0.28 + var(--wmc-glass-alpha, 0.5) * 0.55)) !important;
-  backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 0.7)) saturate(140%);
-  -webkit-backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 0.7)) saturate(140%);
-  border-color: rgba(255, 255, 255, 0.30) !important;
+.wmc-topbar .wmc-pageTitle__en,
+.wmc-topbar .wmc-pageTitle__cn { color: var(--wmc-ink) !important; }
+
+/* =============================================================================
+   简约导航：折叠按钮 + 向下抽出
+   ========================================================================== */
+
+.wmc-navToggle { display: none; }
+.wmc-navToggle__text { font-size: 12.5px; line-height: 1; }
+
+.wmc-scope.is-nav-compact .wmc-navToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  margin-right: 8px;
+  border: 1px solid var(--wmc-line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--wmc-paper) 86%, transparent);
+  color: var(--wmc-ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
-.wmc-scope.is-glass.is-dark .wmc-panel,
-.wmc-scope.is-glass.is-dark .wmc-card,
-.wmc-scope.is-glass.is-dark .wmc-set__section {
-  background: rgba(28, 31, 30, calc(0.40 + var(--wmc-glass-alpha, 0.5) * 0.45)) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+.wmc-scope.is-nav-compact .wmc-navToggle:hover { color: var(--wmc-ink); background: var(--wmc-paper); }
+.wmc-navToggle__caret { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.wmc-scope.is-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }
+
+.wmc-scope.is-nav-compact .wmc-app { grid-template-columns: 0 minmax(0, 1fr) !important; }
+
+.wmc-scope.is-nav-compact .wmc-app__nav {
+  position: fixed;
+  top: 48px;
+  left: 12px;
+  width: 248px;
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  z-index: 60;
+  border-radius: 16px;
+  border: 1px solid var(--wmc-line);
+  background: color-mix(in srgb, var(--wmc-paper) 96%, transparent);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
+  transform: translateY(-14px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
 }
 
-/* ---------------------------------------------------------------- 简约导航 */
-.wmc-scope.is-nav-compact .wmc-app {
-  grid-template-columns: 64px minmax(0, 1fr) !important;
+.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
 }
-
-.wmc-scope.is-nav-compact .wmc-app__nav { width: 64px; }
-
-.wmc-scope.is-nav-compact .wmc-nav__label,
-.wmc-scope.is-nav-compact .wmc-nav__group,
-.wmc-scope.is-nav-compact .wmc-nav__badge,
-.wmc-scope.is-nav-compact .wmc-nav__state,
-.wmc-scope.is-nav-compact .wmc-nav__version,
-.wmc-scope.is-nav-compact .wmc-nav__userName,
-.wmc-scope.is-nav-compact .wmc-nav__feedbackText,
-.wmc-scope.is-nav-compact .wmc-nav__brandText { display: none !important; }
 
 .wmc-scope.is-nav-compact .wmc-nav__item {
-  justify-content: center !important;
-  padding: 0 !important;
-  width: 44px;
-  height: 40px;
-  margin: 2px auto;
-  border-radius: 11px;
+  justify-content: flex-start !important;
+  width: auto;
+  height: 38px;
+  margin: 2px 8px;
+  padding: 0 10px !important;
+  border-radius: 9px;
 }
 
-.wmc-scope.is-nav-compact .wmc-nav__brand { justify-content: center; padding: 10px 0 8px; }
-.wmc-scope.is-nav-compact .wmc-nav__user { margin: 6px 6px 0; padding: 6px; }
-.wmc-scope.is-nav-compact .wmc-nav__userTop { justify-content: center; }
-
-/* 只有勾了「名称隐藏」才真的隐藏；简约模式默认仍显示名称（图 1 的说明） */
-.wmc-scope.is-nav-compact:not(.is-nav-nolabel) .wmc-nav__label {
-  display: block !important;
-  font-size: 0.52rem;
-  text-align: center;
-  line-height: 1.1;
-  margin-top: 2px;
-}
-
-/* ---------------------------------------------------------------- 贴边渐隐 */
-.wmc-scope.is-edge-fade .wmc-page {
-  -webkit-mask-image: linear-gradient(180deg,
-    transparent 0,
-    #000 34px,
-    #000 calc(100% - 40px),
-    transparent 100%);
-  mask-image: linear-gradient(180deg,
-    transparent 0,
-    #000 34px,
-    #000 calc(100% - 40px),
-    transparent 100%);
-}
-
-/* 有背景时贴边渐隐别和半透明面板打架：内边距补一点 */
-.wmc-scope.is-edge-fade .wmc-page__inner { padding-top: 6px; }
+.wmc-scope.is-nav-compact .wmc-nav__group,
+.wmc-scope.is-nav-compact .wmc-nav__version { display: block !important; }
+.wmc-scope.is-nav-compact.is-nav-nolabel .wmc-nav__label { display: none !important; }
+.wmc-scope.is-nav-compact .wmc-topbar { padding-left: 10px; }
+.wmc-scope.is-no-motion .wmc-app__nav { transition: none; }
 
 } /* end @layer */
+
+/* =============================================================================
+   简约导航抽屉 · 未分层覆盖
+   -----------------------------------------------------------------------------
+   为什么放这里：CSS 层叠里「未分层规则」优先于任何 @layer 内的规则，
+   而 !important 在分层间的顺序又是反的 —— 之前放在 layer 里，
+   开合状态会被其它层反复压回去（实测 opacity 一直是 0）。
+   这里不带 !important，靠"未分层"拿到稳定优先级。
+   ========================================================================== */
+
+.wmc-scope.is-nav-compact .wmc-app__nav {
+  transform: translateY(-14px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+
+/* 抽屉开合：以 <html class="wmc-nav-open"> 为准（未分层，最后声明） */
+.wmc-scope.is-nav-compact .wmc-app__nav {
+  transform: translateY(-14px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wmc-nav-open .wmc-scope.is-nav-compact .wmc-app__nav {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}

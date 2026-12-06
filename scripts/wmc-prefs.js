@@ -223,12 +223,13 @@ export function applyPrefs(prefs = readPrefs()) {
 
     /* ★ 第 214 轮：视觉特效 */
     const glassOn = prefs.glassOn === true;
+    /* 液态玻璃由 wmc-liquid-glass.js 用 SVG 滤镜接管（类名仅作标记，不参与样式） */
     scope.classList.toggle('is-glass', glassOn);
     scope.style.setProperty('--wmc-glass-blur', String(Math.round((Number(prefs.glassBlur ?? 30) / 100) * 40)) + 'px');
     scope.style.setProperty('--wmc-glass-alpha', String((Number(prefs.glassAlpha ?? 50) / 100).toFixed(2)));
     scope.classList.toggle('is-nav-compact', prefs.navCompact === true);
     scope.classList.toggle('is-nav-nolabel', prefs.navCompact === true && prefs.navHideLabel === true);
-    scope.classList.toggle('is-edge-fade', prefs.edgeFade !== false);
+    /* 贴边渐隐由 wmc-effects.js 直接写 mask，不再用类名开关 */
 
     /* ⑤ 密度 */
     scope.classList.toggle('is-compact', prefs.density === 'compact');

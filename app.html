@@ -93,6 +93,13 @@
 
     <!-- 顶部栏：两行页目标题（青玉大写英文 + 墨黑宋体中文）+ 搜索 + 齿轮 + 窗口按钮 -->
     <header class="wmc-topbar">
+      <!-- ★ 第 215 轮：简约导航的折叠按钮（只在简约模式下显示） -->
+      <button class="wmc-navToggle" type="button" data-wmc-nav-toggle aria-label="展开导航" title="展开 / 收起导航">
+        <span data-wmc-icon="menu" aria-hidden="true"></span>
+        <span class="wmc-navToggle__text">导航</span>
+        <span class="wmc-navToggle__caret" data-wmc-icon="chevron-down" aria-hidden="true"></span>
+      </button>
+
       <div class="wmc-pageTitle">
         <span class="wmc-pageTitle__en" data-wmc-title-en>DASHBOARD</span>
         <span class="wmc-pageTitle__cn" data-wmc-title-cn>首页</span>

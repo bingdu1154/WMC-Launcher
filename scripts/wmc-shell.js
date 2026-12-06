@@ -116,8 +116,81 @@ export function createShell(root, options = {}) {
     /* [第 141 轮] 导航栏最下面的反馈按钮 */
     feedback: qs(root, '[data-wmc-feedback]'),
     feedbackIcon: qs(root, '[data-wmc-feedback-icon]'),
+    navToggle: qs(root, '[data-wmc-nav-toggle]'),
   };
   if (!hooks.menu) throw new Error('createShell: 缺少 [data-wmc-nav-menu]');
+
+  /* ★ 第 215 轮（图 1 / 参考 VersePc2）：简约导航 = 折叠按钮 + 向下抽出。
+     点按钮开合；点了导航项自动收回（对应「导航栏单击自动收回」偏好）。 */
+  (function bindNavDrawer() {
+    const scope = root.closest('.wmc-scope') || document.querySelector('.wmc-scope');
+    if (!scope || !hooks.navToggle) return;
+    const sync = (open) => {
+      scope.classList.toggle('is-nav-open', open);
+      /* 同时挂到 <html>：它不会被页面重绘替换，作为唯一可靠的状态源 */
+      document.body.classList.toggle('wmc-nav-open', open);
+      hooks.navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      /* 直接写内联样式：实测 CSS 层叠会被页面其它规则压住（opacity 一直是 0），
+         内联 + !important 优先级最高，行为确定。 */
+      const nav = scope.querySelector('.wmc-app__nav');
+      if (!nav) return;
+      if (!scope.classList.contains('is-nav-compact')) {
+        nav.style.removeProperty('transform');
+        nav.style.removeProperty('opacity');
+        nav.style.removeProperty('pointer-events');
+        return;
+      }
+      /* 直接作用于文档里所有导航节点：不再依赖 scope 引用的正确性
+         （实测用捕获的 scope 查询有时拿不到节点，导致状态不生效） */
+      const paint = () => {
+        const isOpen = scope.classList.contains('is-nav-open');
+        const compact = scope.classList.contains('is-nav-compact');
+        const nodes = document.querySelectorAll('.wmc-app__nav');
+        nodes.forEach((el) => {
+          if (!compact) {
+            el.style.removeProperty('display');
+            el.style.removeProperty('transform');
+            el.style.removeProperty('opacity');
+            el.style.removeProperty('pointer-events');
+            return;
+          }
+          el.style.setProperty('transform', isOpen ? 'translateY(0)' : 'translateY(-14px)', 'important');
+          el.style.setProperty('opacity', isOpen ? '1' : '0', 'important');
+          el.style.setProperty('pointer-events', isOpen ? 'auto' : 'none', 'important');
+        });
+      };
+      paint();
+      /* 页面重绘可能替换掉导航节点，随后几个时间点再补，避免状态被重置 */
+      requestAnimationFrame(paint);
+      setTimeout(paint, 120);
+      setTimeout(paint, 420);
+    };
+    hooks.navToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sync(!scope.classList.contains('is-nav-open'));
+    });
+    /* 点导航项后收回 */
+    document.addEventListener('click', (e) => {
+      const item = e.target && e.target.closest ? e.target.closest('.wmc-nav__item') : null;
+      if (!item) return;
+      let auto = false;
+      try {
+        const p = JSON.parse(localStorage.getItem('wmc-prefs-v1') || '{}');
+        auto = p.navAutoCollapse === true;
+      } catch { auto = false; }
+      if (auto || scope.classList.contains('is-nav-open')) sync(false);
+    });
+    /* 点空白处也收回 */
+    document.addEventListener('click', (e) => {
+      if (!scope.classList.contains('is-nav-open')) return;
+      if (e.target && e.target.closest && e.target.closest('.wmc-app__nav, .wmc-navToggle')) return;
+      sync(false);
+    });
+    /* 离开简约模式时复位 */
+    window.addEventListener('wmc:navigate', () => {
+      if (!scope.classList.contains('is-nav-compact')) sync(false);
+    });
+  })();
   if (!hooks.pageHost) throw new Error('createShell: 缺少 [data-wmc-page-host]');
 
   const pages = new Map();

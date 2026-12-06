@@ -53,6 +53,8 @@ const AVATAR_DEEPSEEK_IMG = 'assets/brand/deepseek-mark.png';
 const AVATAR_PCL2_IMG = 'assets/brand/pcl2.png';
 
 const AVATAR_MCMOD_IMG = 'assets/brand/mcmod.png';
+/* ★ 第 215 轮：Verse 启动器官网图标 */
+const AVATAR_VERSE_IMG = 'assets/credits/versepc2.png';
 
 /** BMCLAPI：没有官方图标，自绘一个（蓝色圆 + 下载箭头，呼应「镜像加速」） */
 const AVATAR_BMCLAPI = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">'
@@ -103,6 +105,14 @@ const AUTHORS = [
 
 /** 参考名单 */
 const REFERENCES = [
+  {
+    name: 'Verse 启动器（VersePc2）',
+    role: '参考实现',
+    desc: '液态玻璃折射引擎（SVG 位移贴图）、MC 全景渲染（BoxGeometry + BackSide + 面序）、'
+      + '页面贴边渐隐曲线、简约导航的折叠交互，均参考其开源实现。',
+    avatarImg: AVATAR_VERSE_IMG,
+    links: [{ label: '官网', url: 'https://verselauncher.cn/' }],
+  },
   {
     name: 'PCL2（Plain Craft Launcher 2）',
     role: '参考实现',
