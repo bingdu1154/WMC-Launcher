@@ -218,7 +218,12 @@ export async function mountGameDownload(host, { bridge, shell } = {}) {
         ? el('span', { class: 'wmc-dl__chip' }, ['需要 ', el('b', { text: `Java ${detail.javaVersion?.majorVersion || '未知'}` })])
         : el('span', { class: 'wmc-dl__chip', text: '正在读取安装信息…' }));
       if (detail) {
-        chips.push(el('span', { class: 'wmc-dl__chip' }, ['依赖库 ', el('b', { text: `${detail.libraries} 个` })]));
+        /* 桌面返回数量，安卓桥返回数组 → 必须归一化，否则渲染成
+           "[object Object],[object Object]…"（安卓实测） */
+        const libCount = Array.isArray(detail.libraries)
+          ? detail.libraries.length
+          : (Number(detail.libraries) || 0);
+        chips.push(el('span', { class: 'wmc-dl__chip' }, ['依赖库 ', el('b', { text: `${libCount} 个` })]));
       }
     } else {
       chips.push(el('span', { class: 'wmc-dl__chip wmc-dl__chip--warn', text: '没有读到正式版' }));
