@@ -180,3 +180,18 @@
 @media (orientation: portrait) and (max-width: 640px) {
   .wmc-scope .wmc-page { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* 安卓首次启动提示 */
+.wmc-android-tip {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(35, 32, 28, 0.92);
+  color: #FCFBF8;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
