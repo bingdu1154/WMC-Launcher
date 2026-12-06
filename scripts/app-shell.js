@@ -13,6 +13,7 @@ import { mountInstances } from './wmc-instances.js';
 import { mountInstanceSettingsPage } from './wmc-instance-settings.js';
 import { mountResourceCenter } from './wmc-resource-center.js';
 import { mountSaves } from './wmc-saves.js';
+import { mountTools } from './wmc-tools.js';
 import { createShell, PAGE_META } from './wmc-shell.js';
 import { initLocale } from './i18n.js';
 import { mountSettingsPage, applyPrefs } from './wmc-settings-page.js';
@@ -149,6 +150,7 @@ shell.addPage('instances', (host, api) => {
 
 /* 存档管理：真实读取 level.dat（NBT），支持备份 / 导入 / 删除 */
 shell.addPage('saves', (host) => mountSaves(host, { bridge }));
+shell.addPage('tools', (host) => mountTools(host, { bridge }));
 
 /* ★ 第 110 轮：版本设置做成**页面内子页**（不是弹窗），
    结构照抄 PCL2 PageInstanceLeft.xaml：

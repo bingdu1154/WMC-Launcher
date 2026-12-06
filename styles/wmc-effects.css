@@ -11,8 +11,8 @@
    ========================================================================== */
 
 /* 类名标记：真正的折射由 SVG 滤镜实现，这里只声明类，方便选择器命中 */
-.wmc-scope.is-glass .wmc-app__nav,
-.wmc-scope.is-glass .wmc-topbar { --glass-blur: 1.5px; }
+/* 注意：不要在这里定义 --glass-blur，否则会盖掉 JS 写在 :root 上的值，
+   导致「背景虚化」滑块拖动后玻璃雾度不变（用户反馈过）。 */
 
 /* ---------------------------------------------------------------- 窗口按钮 */
 .wmc-topbar__actions { position: relative; z-index: 30; }
@@ -135,19 +135,7 @@
 .wmc-topbar .wmc-pageTitle__cn { white-space: nowrap; }
 
 /* 彻底删掉上一版的 fixed 浮层规则 */
-.wmc-scope.is-nav-compact .wmc-app__nav,
-.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav,
-.wmc-nav-open .wmc-scope.is-nav-compact .wmc-app__nav {
-  position: static !important;
-  width: auto !important;
-  max-height: none !important;
-  transform: none !important;
-  opacity: 1 !important;
-  pointer-events: auto !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
+
 
 } /* end @layer */
 
@@ -160,17 +148,7 @@
    这里不带 !important，靠"未分层"拿到稳定优先级。
    ========================================================================== */
 
-.wmc-scope.is-nav-compact .wmc-app__nav {
-  transform: translateY(-14px);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav {
-  transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
-}
+/* 导轨模式下导航始终可见（不做位移/淡出），宽度由 JS 内联控制 */
 
 /* =============================================================================
    简约导航的布局（未分层）
@@ -191,3 +169,45 @@
 
 .wmc-scope.is-nav-compact:not(.is-nav-open) .wmc-app__nav { width: 64px; }
 .wmc-scope.is-nav-compact.is-nav-open .wmc-app__nav { width: 200px; }
+
+/* =============================================================================
+   页面贴边渐隐（未分层，参考 VersePc2 的 glass-page-fade.js 曲线）
+   -----------------------------------------------------------------------------
+   顶部 10px 全透明 → 56px 完全不透明；底部 44px 渐隐带。
+   中间用加速曲线（0.04/0.2/0.49/0.77/1），越靠边变化越快。
+   ========================================================================== */
+
+.wmc-scope.is-edge-fade .wmc-page {
+  -webkit-mask-image: linear-gradient(to bottom,
+    rgba(0, 0, 0, 0) 10px,
+    rgba(0, 0, 0, 0.04) 19px,
+    rgba(0, 0, 0, 0.20) 31px,
+    rgba(0, 0, 0, 0.49) 42px,
+    rgba(0, 0, 0, 0.77) 50px,
+    rgba(0, 0, 0, 1) 56px,
+    rgba(0, 0, 0, 1) calc(100% - 44px),
+    rgba(0, 0, 0, 0.77) calc(100% - 38px),
+    rgba(0, 0, 0, 0.49) calc(100% - 26px),
+    rgba(0, 0, 0, 0.20) calc(100% - 13px),
+    rgba(0, 0, 0, 0.04) calc(100% - 5px),
+    rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to bottom,
+    rgba(0, 0, 0, 0) 10px,
+    rgba(0, 0, 0, 0.04) 19px,
+    rgba(0, 0, 0, 0.20) 31px,
+    rgba(0, 0, 0, 0.49) 42px,
+    rgba(0, 0, 0, 0.77) 50px,
+    rgba(0, 0, 0, 1) 56px,
+    rgba(0, 0, 0, 1) calc(100% - 44px),
+    rgba(0, 0, 0, 0.77) calc(100% - 38px),
+    rgba(0, 0, 0, 0.49) calc(100% - 26px),
+    rgba(0, 0, 0, 0.20) calc(100% - 13px),
+    rgba(0, 0, 0, 0.04) calc(100% - 5px),
+    rgba(0, 0, 0, 0) 100%);
+}
+
+/* 玻璃开启标记（真正的折射由 SVG 滤镜接管，这里保证类名有定义） */
+.wmc-scope.is-glass .wmc-app__nav { will-change: backdrop-filter; }
+
+/* body 上的折叠状态标记（用于箭头方向等轻量样式） */
+.wmc-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }

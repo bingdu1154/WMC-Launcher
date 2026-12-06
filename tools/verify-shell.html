@@ -118,7 +118,7 @@ try {
   check('首页异步数据就绪（六宫格 6 / 推荐 ≥4 / 黄历已生成）', homeReady,
     `六宫格 ${document.querySelectorAll('#stage .wmc-quick').length} · 推荐 ${document.querySelectorAll('#stage .wmc-home__recGrid .wmc-mod').length} · 黄历「${text(document.querySelector('#stage [data-wmc-almanac-date]'))}」`);
 
-  /* ==================================================== 侧边栏：四组 15 项 + 滚动条 */
+  /* ==================================================== 侧边栏：四组 16 项 + 滚动条 */
   const navScroll = document.querySelector('#stage .wmc-nav__scroll');
   const navEl = document.querySelector('#stage .wmc-app__nav');
   const navItems = Array.from(document.querySelectorAll('#stage .wmc-nav__item'));
@@ -126,7 +126,7 @@ try {
 
   check('菜单分组为「开始 / 游戏管理 / 资源中心 / 系统」四组',
     groupTitles.join('/') === '开始/游戏管理/资源中心/系统', groupTitles.join(' / '));
-  check('菜单共 15 项', navItems.length === 15, `${navItems.length} 项`);
+  check('菜单共 16 项（含工具箱）', navItems.length === 16, `${navItems.length} 项`);
   const navNames = navItems.map((n) => text(n.querySelector('.wmc-nav__label')));
   check('14 项菜单名齐全（资源中心一组一个不少）',
     ['首页', '游戏下载', '实例管理', '存档管理', '模组下载', '整合包下载', '资源包下载',

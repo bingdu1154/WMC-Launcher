@@ -1,0 +1,36 @@
+@layer wmc.tools {
+
+/* 工具箱（第 217 轮） */
+.wmc-tools { display: flex; flex-direction: column; gap: 16px; }
+.wmc-tools__head { display: flex; flex-direction: column; gap: 4px; }
+.wmc-tools__title { font-size: var(--wmc-fs-2xl); color: var(--wmc-ink); letter-spacing: 0.01em; }
+.wmc-tools__sub { font-size: var(--wmc-fs-sm); color: var(--wmc-ink-3); }
+
+.wmc-tools__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.wmc-tools__card {
+  padding: 16px 18px;
+  border: 1px solid var(--wmc-line);
+  border-radius: var(--wmc-r-lg);
+  background: var(--wmc-mat-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wmc-tools__cardTitle { font-size: var(--wmc-fs-md); color: var(--wmc-ink); }
+.wmc-tools__cardDesc { font-size: var(--wmc-fs-xs); color: var(--wmc-ink-3); line-height: 1.6; }
+.wmc-tools__cardBody { display: flex; flex-direction: column; gap: 10px; }
+.wmc-tools__row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.wmc-tools__info { display: flex; flex-direction: column; gap: 6px; }
+.wmc-tools__kv { display: flex; gap: 8px; font-size: var(--wmc-fs-xs); }
+.wmc-tools__k { color: var(--wmc-ink-3); flex: 0 0 72px; }
+.wmc-tools__v { color: var(--wmc-ink-2); overflow-wrap: anywhere; }
+.wmc-tools__hint { font-size: var(--wmc-fs-xs); color: var(--wmc-ink-3); }
+
+} /* end @layer */

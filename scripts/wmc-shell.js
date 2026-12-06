@@ -34,6 +34,8 @@ export const NAV_GROUPS = [
       // 实例管理：管理已安装的版本与版本隔离
       { id: 'instances', en: 'INSTANCES', cn: '实例管理', i18n: 'nav.instances', icon: 'layers' },
       { id: 'saves', en: 'SAVES', cn: '存档管理', i18n: 'nav.saves', icon: 'folder', badge: 'SAVES' },
+      // 工具箱：常用维护操作（第 217 轮）
+      { id: 'tools', en: 'TOOLBOX', cn: '工具箱', icon: 'wrench' },
       // 联机大厅：接入陶瓦联机（本地 HTTP API）
       { id: 'multiplayer', en: 'MULTIPLAYER', cn: '联机大厅', i18n: 'nav.multiplayer', icon: 'users' },
     ],
@@ -80,6 +82,7 @@ PAGE_META['instance-settings'] = {
 const PENDING = {
   game: { task: '任务 2', icon: '🪶', text: '游戏下载：接入 Mojang 版本清单（走 BMCLAPI 镜像），提供版本号 / 正式版·快照标签 / 发布时间 / 朱砂红「安装」按钮的极简列表。数据为真实接口，不使用假数据。' },
   instances: { task: '任务 2', icon: '🗂', text: '实例管理：列出已安装的版本与加载器（Forge / Fabric / NeoForge），支持版本隔离目录、复制 / 删除 / 重命名实例，以及为每个实例单独配置内存与 Java。' },
+  tools: { task: '任务 2', icon: '🧰', text: '工具箱：打开游戏/版本目录、查看运行环境与 Java 信息、清理图标缓存，均为不动游戏本体的维护操作。' },
   saves: { task: '任务 2', icon: '📁', text: '存档管理：读取 .minecraft/saves，展示世界名称 / 版本 / 最后游玩时间 / 体积，支持备份为 zip、导入与打开目录。' },
   mod: { task: '任务 3', icon: '🧩', text: '模组下载：顶部筛选栏（CurseForge / Modrinth 数据源切换 + 圆角搜索框 + 全部版本 / 全部加载器 / 综合排序三个自定义下拉），下方 3~4 列卡片流，点击「获取」显示真实下载进度。' },
   modpack: { task: '任务 3', icon: '📦', text: '整合包下载：与模组下载共用卡片流与筛选栏，额外提供「一键安装到新版本」入口。' },

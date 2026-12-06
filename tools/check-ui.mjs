@@ -105,6 +105,7 @@ const CSS_FILES = [
   'styles/wmc-welcome.css',
   'styles/wmc-background.css',
   'styles/wmc-effects.css',
+  'styles/wmc-tools.css',
   'styles/preview.css',
 ];
 const PANEL_CSS_FILES = CSS_FILES.filter((f) => !f.endsWith('preview.css'));
@@ -672,15 +673,15 @@ test('IPC 通道名在 preload 与 main 之间一一对应', () => {
 
 group('F. 任务 1 · 全局框架与首页');
 
-test('导航结构完整（四组 15 项 + 英文角标）', () => {
+test('导航结构完整（四组 16 项 + 英文角标）', () => {
   const groups = shellMod.NAV_GROUPS;
   eq(groups.length, 4, '应有四组');
   eq(groups.map((g) => g.title).join('/'), '开始/游戏管理/资源中心/系统', '四组标题与顺序');
 
   const items = groups.flatMap((g) => g.items);
-  eq(items.length, 15, '菜单应有 15 项');
+  eq(items.length, 16, '菜单应有 16 项');
   const ids = items.map((i) => i.id);
-  const expectedIds = ['home', 'game', 'instances', 'saves', 'multiplayer', 'mod', 'modpack', 'resourcepack',
+  const expectedIds = ['home', 'game', 'instances', 'saves', 'tools', 'multiplayer', 'mod', 'modpack', 'resourcepack',
     'shader', 'map', 'datapack', 'plugin', 'account', 'runtime', 'settings'];
   eq(ids.join(','), expectedIds.join(','), '菜单 id 与顺序');
 

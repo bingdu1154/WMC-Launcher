@@ -38,6 +38,7 @@ function fadeMask() {
 }
 
 function applyFade() {
+  window.__wmcFadeDebug = { fadeOn, pages: document.querySelectorAll('.wmc-page').length };
   if (!fadeOn) return;
   const pages = document.querySelectorAll('.wmc-page');
   const mask = fadeMask();
@@ -66,6 +67,8 @@ function scheduleFade() {
 
 /* ---------------------------------------------------------------- 液态玻璃 */
 let glassTargets = [];
+let lastGlassSig = '';
+const p_g_theme = (v) => v.toFixed(1);
 
 function glassElements() {
   const out = [];
@@ -96,15 +99,25 @@ function syncGlass(prefs) {
   document.documentElement.style.setProperty('--glass-blur', blurPx.toFixed(1) + 'px');
 
   const next = glassElements();
-  /* 目标变了就重建 */
-  const same = next.length === glassTargets.length && next.every((el, i) => el === glassTargets[i]);
+  /* 目标**或参数**变了就重建。之前只比目标，导致拖动滑块完全没反应（用户反馈）。 */
+  const sig = `${p_g_theme(blurPx)}|${Number(prefs.glassAlpha ?? 50)}|${next.length}`;
+  const same = next.length === glassTargets.length
+    && next.every((el, i) => el === glassTargets[i])
+    && lastGlassSig === sig;
   if (same) return;
+  lastGlassSig = sig;
 
   try { LiquidGlass.removeAll(); } catch { /* 忽略 */ }
   glassTargets = [];
   for (const el of next) {
     try {
-      const s = LiquidGlass.apply(el, { strength: 0.28, depth: 0.4, blur: 1.2, saturate: 1.6 });
+      const alpha = Number(prefs.glassAlpha ?? 50) / 100;
+      const s = LiquidGlass.apply(el, {
+        strength: 0.18 + alpha * 0.30,
+        depth: 0.35 + alpha * 0.25,
+        blur: 0.8 + (Number(prefs.glassBlur ?? 30) / 100) * 3,
+        saturate: 1.5 + alpha * 0.5,
+      });
       if (s) glassTargets.push(el);
     } catch { /* 单个失败不影响其它 */ }
   }
@@ -118,41 +131,54 @@ function syncGlass(prefs) {
  */
 export function applyNavLayout(open) {
   const app = document.querySelector('.wmc-app');
-  if (!app) return;
+  const nav = document.querySelector('.wmc-app__nav');
+  if (!app || !nav) return;
+
   let compact = false;
-  try {
-    const p = readPrefs();
-    compact = p.navCompact === true;
-  } catch { compact = false; }
+  try { compact = readPrefs().navCompact === true; } catch { compact = false; }
+
+  const clear = (el) => {
+    ['position', 'top', 'left', 'bottom', 'width', 'z-index', 'box-shadow',
+      'transform', 'opacity', 'pointer-events', 'border-radius', 'transition']
+      .forEach((k) => el.style.removeProperty(k));
+  };
 
   if (!compact) {
-    /* 经典模式：清掉所有内联覆盖，交还给基础样式 */
     app.style.removeProperty('grid-template-columns');
-    const nav0 = document.querySelector('.wmc-app__nav');
-    if (nav0) nav0.style.removeProperty('width');
+    clear(nav);
+    const body = document.querySelector('.wmc-appBody');
+    if (body) body.style.removeProperty('padding-left');
     return;
   }
+
+  /* 简约导航：窄导轨（64px）/ 展开（200px），导航始终在文档流里 ——
+     不脱离流就不会把内容挤坏（这是上一版浮层出问题的根因）。 */
   const cols = open ? '200px minmax(0, 1fr)' : '64px minmax(0, 1fr)';
   app.style.setProperty('grid-template-columns', cols, 'important');
-
-  const nav = document.querySelector('.wmc-app__nav');
-  if (nav) nav.style.setProperty('width', open ? '200px' : '64px', 'important');
+  clear(nav);
+  nav.style.setProperty('width', open ? '200px' : '64px', 'important');
 }
 
 /* ---------------------------------------------------------------- 总入口 */
 /* 页面可能在渲染后被整体替换，稍后再补一次，避免 mask 落在旧节点上 */
 function scheduleFadeTwice() {
+  applyFade();                      /* 立即试一次（页面已存在时马上生效） */
   scheduleFade();
-  setTimeout(() => scheduleFade(), 260);
+  setTimeout(() => applyFade(), 180);
+  setTimeout(() => applyFade(), 520);
 }
 
 export function applyEffects(prefs) {
   const p = prefs || readPrefs();
 
   syncGlass(p);
+  /* default collapsed to 64px rail; click the toggle to expand */
   applyNavLayout(false);
 
-  const wantFade = p.edgeFade !== false;
+  /* 直接从存储读一次：传进来的 prefs 可能是旧的/不完整的对象，
+     曾导致 fadeOn 被误判为 false（渐隐完全不生效）。 */
+  let wantFade = false;   /* 改由 CSS 类 .is-edge-fade 控制（JS mask 不稳定） */
+  try { wantFade = readPrefs().edgeFade !== false; } catch { wantFade = p.edgeFade !== false; }
   if (wantFade && !fadeOn) {
     fadeOn = true;
     scheduleFadeTwice();
@@ -170,6 +196,9 @@ export function mountEffects() {
   started = true;
   applyEffects();
   try { window.__wmcApplyNavLayout = applyNavLayout; } catch { /* 忽略 */ }
+  /* 首屏渲染完成时间不确定，多补几次 */
+  setTimeout(() => applyFade(), 300);
+  setTimeout(() => applyFade(), 900);
 
   try { onPrefsChange((p) => applyEffects(p)); } catch { /* 忽略 */ }
 

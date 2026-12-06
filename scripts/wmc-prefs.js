@@ -228,7 +228,7 @@ export function applyPrefs(prefs = readPrefs()) {
     scope.style.setProperty('--wmc-glass-blur', String(Math.round((Number(prefs.glassBlur ?? 30) / 100) * 40)) + 'px');
     scope.style.setProperty('--wmc-glass-alpha', String((Number(prefs.glassAlpha ?? 50) / 100).toFixed(2)));
     scope.classList.toggle('is-nav-compact', prefs.navCompact === true);
-    /* 贴边渐隐由 wmc-effects.js 直接写 mask，不再用类名开关 */
+    scope.classList.toggle('is-edge-fade', prefs.edgeFade !== false);
 
     /* ⑤ 密度 */
     scope.classList.toggle('is-compact', prefs.density === 'compact');
