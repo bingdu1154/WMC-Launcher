@@ -78,3 +78,48 @@
 }
 
 } /* end @layer */
+
+/* 工具箱底部：下载自定义文件（第 224 轮） */
+.wmc-toolbox__hint {
+  margin: 0;
+  font-size: var(--wmc-fs-xs);
+  line-height: 1.7;
+  color: var(--wmc-ink-3);
+}
+
+.wmc-toolbox__formRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.wmc-toolbox__label {
+  flex: 0 0 64px;
+  font-size: var(--wmc-fs-sm);
+  color: var(--wmc-ink-2);
+}
+
+.wmc-toolbox__input {
+  flex: 1 1 auto;
+  height: 34px;
+  padding: 0 10px;
+  font-size: var(--wmc-fs-sm);
+  color: var(--wmc-ink);
+  background: var(--wmc-paper);
+  border: 1px solid var(--wmc-line);
+  border-radius: 8px;
+}
+
+.wmc-toolbox__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.wmc-toolbox__status {
+  margin-top: 10px;
+  font-size: var(--wmc-fs-xs);
+  color: var(--wmc-ink-3);
+  overflow-wrap: anywhere;
+}

@@ -100,6 +100,9 @@ const CHANNELS = {
   pickDirectory: 'wmc:shell:pick-directory',
   openPath: 'wmc:shell:open',
   openUrl: 'wmc:shell:open-url',
+  toolsPickDir: 'wmc:tools:pick-dir',
+  toolsDownload: 'wmc:tools:download',
+  toolsDownloadProgress: 'wmc:tools:download:progress',
   downloadStart: 'wmc:download:start',
   downloadCancel: 'wmc:download:cancel',
   downloadProgress: 'wmc:download:progress',
@@ -1613,6 +1616,53 @@ const terracottaDl = require('./wmc-terracotta-download');
     return 'ok';
   });
   handle(CHANNELS.windowClose, async (event) => { BrowserWindow.fromWebContents(event.sender)?.close(); return 'ok'; });
+
+  /* ★ 第 224 轮：工具箱「下载自定义文件」——
+     选目录 + 用我们自己的多线程下载引擎（64 线程）拉任意 URL。
+     参考 PCL2 的「高速多线程下载」与 Verse 的下载自定义文件面板。 */
+  handle(CHANNELS.toolsPickDir, async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const picked = await dialog.showOpenDialog(win, {
+      title: '选择保存位置',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (picked.canceled || !picked.filePaths?.length) return { ok: false, cancelled: true };
+    return { ok: true, dir: picked.filePaths[0] };
+  });
+
+  handle(CHANNELS.toolsDownload, async (event, opts = {}) => {
+    const fastDl = require('./wmc-fast-download.js');
+    const url = String(opts.url || '').trim();
+    const dir = String(opts.dir || '').trim();
+    const rawName = String(opts.filename || '').trim();
+    if (!/^https?:\/\//i.test(url)) return { ok: false, reason: '地址必须以 http(s):// 开头' };
+    if (!dir) return { ok: false, reason: '请选择保存位置' };
+    let name = rawName || (() => {
+      try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch { return ''; }
+    })();
+    if (!name) return { ok: false, reason: '无法从地址推断文件名，请手动填写' };
+    name = name.replace(/[\/:*?"<>|]/g, '_');
+    const dest = path.join(dir, name);
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      const r = await fastDl.download(url, dest, {
+        threads: 64,
+        retries: 3,
+        onProgress: (p) => {
+          try {
+            event.sender.send(CHANNELS.toolsDownloadProgress, {
+              received: p.receivedBytes, total: p.totalBytes, progress: p.progress,
+            });
+          } catch { /* 忽略 */ }
+        },
+      });
+      if (!r || r.ok === false) return { ok: false, reason: (r && r.reason) || '下载失败' };
+      return { ok: true, path: dest, bytes: r.bytes || 0 };
+    } catch (e) {
+      return { ok: false, reason: String(e?.message || e) };
+    }
+  });
+
 
   /* ★ 第 214 轮：把「记住窗口大小 / 启动全屏」写进窗口状态文件，
      下次启动 main.js 读它决定初始尺寸与是否全屏。 */

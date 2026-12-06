@@ -44,12 +44,22 @@ export function mountTools(host, { bridge } = {}) {
       class: 'wmc-toolbox__img',
       attrs: { alt: '', loading: 'lazy' },
     });
-    img.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(item.domain || '');
+    const sources = [
+      'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(item.domain || ''),
+      'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(item.domain || '') + '.ico',
+      'https://' + (item.domain || '') + '/favicon.ico',
+    ];
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= sources.length) { img.style.display = 'none'; return; }
+      img.src = sources[idx++];
+    };
     img.addEventListener('load', () => {
       img.classList.add('is-ready');
       letter.style.display = 'none';
     });
-    img.addEventListener('error', () => { img.style.display = 'none'; });
+    img.addEventListener('error', tryNext);
+    tryNext();
     box.append(letter, img);
     return box;
   };
@@ -76,6 +86,72 @@ export function mountTools(host, { bridge } = {}) {
     section.append(grid);
     inner.append(section);
   }
+
+  /* ==========================================================================
+     下载自定义文件（照 Verse 面板结构 + PCL2 的多线程下载引擎）
+     ========================================================================== */
+  const dl = el('section', { class: 'wmc-toolbox__section wmc-toolbox__dl' }, [
+    el('h3', { class: 'wmc-toolbox__cat', text: '下载自定义文件' }),
+    el('p', { class: 'wmc-toolbox__hint', text: '用启动器自己的多线程下载引擎拉取任意文件（64 线程分片）。部分站点（如百度网盘）会拒绝直链，可能报 403。' }),
+  ]);
+
+  const urlInput = el('input', { class: 'wmc-toolbox__input', attrs: { type: 'text', placeholder: 'https://example.com/file.jar' } });
+  const dirInput = el('input', { class: 'wmc-toolbox__input', attrs: { type: 'text', placeholder: '保存目录' } });
+  const nameInput = el('input', { class: 'wmc-toolbox__input', attrs: { type: 'text', placeholder: '留空则用地址里的文件名' } });
+  const pickBtn = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '选择' });
+  const startBtn = el('button', { class: 'wmc-btn wmc-btn--primary', attrs: { type: 'button' }, text: '开始下载' });
+  const openBtn = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '打开文件夹' });
+  const status = el('div', { class: 'wmc-toolbox__status', text: '' });
+
+  pickBtn.addEventListener('click', async () => {
+    try {
+      const r = await bridge.tools.pickDir();
+      if (r && r.ok && r.dir) dirInput.value = r.dir;
+    } catch (e) { status.textContent = '选择失败：' + String(e?.message || e); }
+  });
+
+  startBtn.addEventListener('click', async () => {
+    const url = urlInput.value.trim();
+    const dir = dirInput.value.trim();
+    if (!url) { status.textContent = '请填写下载地址'; return; }
+    if (!dir) { status.textContent = '请选择保存位置'; return; }
+    startBtn.disabled = true;
+    status.textContent = '开始下载…';
+    try {
+      const r = await bridge.tools.download({ url, dir, filename: nameInput.value.trim() });
+      if (r && r.ok) {
+        status.textContent = `完成 · ${(r.bytes / 1048576).toFixed(1)} MB → ${r.path}`;
+        openBtn.dataset.dir = dir;
+      } else {
+        status.textContent = '失败：' + ((r && r.reason) || '未知错误');
+      }
+    } catch (e) {
+      status.textContent = '失败：' + String(e?.message || e);
+    } finally {
+      startBtn.disabled = false;
+    }
+  });
+
+  openBtn.addEventListener('click', async () => {
+    const dir = dirInput.value.trim() || openBtn.dataset.dir || '';
+    if (!dir) { status.textContent = '还没有选择目录'; return; }
+    try { await bridge.openPath({ path: dir }); } catch { /* 忽略 */ }
+  });
+
+  const row = (label, node, extra) => el('div', { class: 'wmc-toolbox__formRow' }, [
+    el('span', { class: 'wmc-toolbox__label', text: label }),
+    node,
+    extra || null,
+  ].filter(Boolean));
+
+  dl.append(
+    row('下载地址', urlInput),
+    row('保存到', dirInput, pickBtn),
+    row('文件名', nameInput),
+    el('div', { class: 'wmc-toolbox__actions' }, [startBtn, openBtn]),
+    status,
+  );
+  inner.append(dl);
 
   page.append(inner);
   host.append(page);

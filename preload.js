@@ -280,6 +280,18 @@ contextBridge.exposeInMainWorld('wmc', {
   },
 
   /* ---------------------------------------------------------------- 启动游戏 */
+  /* 工具箱：下载自定义文件（第 224 轮） */
+  tools: {
+    pickDir: () => invoke('wmc:tools:pick-dir'),
+    download: (opts) => invoke('wmc:tools:download', opts || {}),
+    onProgress: (cb) => {
+      const ch = 'wmc:tools:download:progress';
+      const handler = (_e, p) => { try { cb(p); } catch { /* 忽略 */ } };
+      ipcRenderer.on(ch, handler);
+      return () => ipcRenderer.removeListener(ch, handler);
+    },
+  },
+
   game: {
     /** 入参：{ version?, account? }；返回：{ started, pid?, reason? } */
     launch: (opts) => invoke('wmc:game:launch', opts || {}),
