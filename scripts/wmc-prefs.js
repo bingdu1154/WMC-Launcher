@@ -43,7 +43,6 @@ export const DEFAULT_PREFS = {
   rememberWindow: true,  // 记住窗口大小
   startFullscreen: false,// 启动时全屏
   edgeFade: true,        // 页面贴边渐隐
-  memOptimizeOnLaunch: false,  // 启动游戏前自动优化内存
   /* 全景专用：主题 / 转速(1-10) / 是否跟随鼠标 */
   panoTheme: 'overworld',
   panoSpeed: 5,
