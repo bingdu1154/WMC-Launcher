@@ -1744,23 +1744,42 @@ Get-Process | Where-Object { $_.WorkingSet64 -gt 80MB -and $_.Id -ne $PID } | Fo
       '',
     ]
     try {
-      fsx.writeFileSync(script, lines.join('\n'), 'utf8');
+      fsx.writeFileSync(script, '\ufeff' + lines.join('\r\n'), 'utf8');
       fsx.rmSync(marker, { force: true });
     } catch { return { ok: false, reason: '无法写入脚本' }; }
 
-    const safeScript = script.replace(/'/g, "''");
+    /* 启动提权进程。
+       之前的写法把参数塞进 -ArgumentList 的一长串里，引号在多层解析中被吞，
+       结果 Start-Process 什么都没做（用户反馈"等半天没弹 UAC"）。
+       现在改用最外层 -Command 直接调用，并把路径用双引号包住（兼容含空格的路径）。 */
+    const argLine = '-NoProfile -ExecutionPolicy Bypass -File "' + script + '"';
+    const cmd = 'Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Normal -ArgumentList ' + "'" + argLine + "'";
+
     const result = await new Promise((resolve) => {
       let child;
       try {
-        child = spawn('powershell.exe', [
-          '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
-          '-Command',
-          "Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','" + safeScript + "' -Wait",
-        ], { windowsHide: true });
+        child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], {
+          windowsHide: true,
+        });
       } catch (e) { resolve({ ok: false, reason: String(e && e.message) }); return; }
-      const timer = setTimeout(() => { try { child.kill(); } catch { /* 忽略 */ } }, 90000);
-      child.on('error', (e) => { clearTimeout(timer); resolve({ ok: false, reason: String(e && e.message) }); });
-      child.on('close', (code) => { clearTimeout(timer); resolve({ ok: true, exitCode: code }); });
+
+      let stderr = '';
+      try { child.stderr.on('data', (d) => { stderr += d.toString(); }); } catch { /* 忽略 */ }
+
+      /* 30 秒还没结束就认为用户没授权（或取消了） */
+      const timer = setTimeout(() => {
+        try { child.kill(); } catch { /* 忽略 */ }
+        resolve({ ok: false, reason: '未检测到授权窗口（可能被系统策略拦截）', stderr: stderr.slice(0, 200) });
+      }, 30000);
+
+      child.on('error', (e) => {
+        clearTimeout(timer);
+        resolve({ ok: false, reason: String(e && e.message) });
+      });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        resolve({ ok: true, exitCode: code, stderr: stderr.slice(0, 200) });
+      });
     });
 
     let trimmedMb = 0;
