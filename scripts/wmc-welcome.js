@@ -27,7 +27,7 @@ const PRINCIPLES = [
   },
   {
     title: '只用标准方式启动',
-    body: '只用 Node 的 spawn 拉起 Java。不靠 UAC 提权、不做 bat 套壳、不动系统 TEMP 和 java.io.tmpdir。',
+    body: '只用 Node 的 spawn 拉起 Java，不做 bat 套壳、不动系统 TEMP。深度内存优化需要管理员权限，只在你手动点击时弹 UAC，不会静默提权。',
   },
   {
     title: '透明',

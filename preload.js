@@ -287,6 +287,7 @@ contextBridge.exposeInMainWorld('wmc', {
     /* 内存：查询占用 / 一键优化 */
     memoryInfo: () => invoke('wmc:mem:info'),
     memoryOptimize: () => invoke('wmc:mem:optimize'),
+    memoryOptimizeElevated: () => invoke('wmc:mem:optimize-elevated'),
     download: (opts) => invoke('wmc:tools:download', opts || {}),
     onProgress: (cb) => {
       const ch = 'wmc:tools:download:progress';

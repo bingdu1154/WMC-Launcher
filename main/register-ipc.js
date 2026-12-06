@@ -106,6 +106,7 @@ const CHANNELS = {
   toolsFavicon: 'wmc:tools:favicon',
   memoryInfo: 'wmc:mem:info',
   memoryOptimize: 'wmc:mem:optimize',
+  memoryOptimizeElevated: 'wmc:mem:optimize-elevated',
   downloadStart: 'wmc:download:start',
   downloadCancel: 'wmc:download:cancel',
   downloadProgress: 'wmc:download:progress',
@@ -1707,6 +1708,80 @@ Get-Process | Where-Object { $_.WorkingSet64 -gt 80MB -and $_.Id -ne $PID } | Fo
       });
     });
   };
+
+  /* 管理员深度优化：只在用户点击时弹 UAC */
+  handle(CHANNELS.memoryOptimizeElevated, async () => {
+    const before = memSnapshot();
+    const fsx = require('node:fs');
+    const { spawn } = require('node:child_process');
+    const dir = (() => { try { return app.getPath('userData'); } catch { return process.cwd(); } })();
+    const script = path.join(dir, 'wmc-memtrim-admin.ps1');
+    const marker = path.join(dir, 'wmc-memtrim-result.txt');
+    const lines = [
+      "$ErrorActionPreference='SilentlyContinue'",
+      'Add-Type -TypeDefinition @"',
+      'using System;',
+      'using System.Runtime.InteropServices;',
+      'public class WmcMem {',
+      '  [DllImport("psapi.dll")] public static extern bool EmptyWorkingSet(IntPtr h);',
+      '  [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(int a, bool i, int pid);',
+      '  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);',
+      '}',
+      '"@',
+      '$freed = 0',
+      'Get-Process | Where-Object { $_.WorkingSet64 -gt 30MB } | ForEach-Object {',
+      '  $b = $_.WorkingSet64',
+      '  $h = [WmcMem]::OpenProcess(0x0200 -bor 0x0400, $false, $_.Id)',
+      '  if ($h -ne [IntPtr]::Zero) {',
+      '    [void][WmcMem]::EmptyWorkingSet($h)',
+      '    [void][WmcMem]::CloseHandle($h)',
+      '    $_.Refresh()',
+      '    if ($_.WorkingSet64 -lt $b) { $freed += ($b - $_.WorkingSet64) }',
+      '  }',
+      '}',
+      "$mb = [int64]($freed / 1MB)",
+      "Set-Content -Path '" + marker.replace(chr(92), '/') + "' -Value $mb -Encoding utf8",
+      '',
+    ]
+    try {
+      fsx.writeFileSync(script, lines.join('\n'), 'utf8');
+      fsx.rmSync(marker, { force: true });
+    } catch { return { ok: false, reason: '无法写入脚本' }; }
+
+    const safeScript = script.replace(/'/g, "''");
+    const result = await new Promise((resolve) => {
+      let child;
+      try {
+        child = spawn('powershell.exe', [
+          '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+          '-Command',
+          "Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','" + safeScript + "' -Wait",
+        ], { windowsHide: true });
+      } catch (e) { resolve({ ok: false, reason: String(e && e.message) }); return; }
+      const timer = setTimeout(() => { try { child.kill(); } catch { /* 忽略 */ } }, 90000);
+      child.on('error', (e) => { clearTimeout(timer); resolve({ ok: false, reason: String(e && e.message) }); });
+      child.on('close', (code) => { clearTimeout(timer); resolve({ ok: true, exitCode: code }); });
+    });
+
+    let trimmedMb = 0;
+    try {
+      const txt = fsx.readFileSync(marker, 'utf8').trim();
+      trimmedMb = Number(String(txt).split(/\s+/).pop()) || 0;
+      fsx.rmSync(marker, { force: true });
+    } catch { /* 用户取消 UAC 就没有结果文件 */ }
+    try { fsx.rmSync(script, { force: true }); } catch { /* 忽略 */ }
+
+    await new Promise((r) => setTimeout(r, 500));
+    const after = memSnapshot();
+    return {
+      ok: true,
+      before,
+      after,
+      trimmedMb,
+      freedSystemMb: Math.max(0, after.freeMb - before.freeMb),
+      denied: trimmedMb === 0,
+    };
+  });
 
   handle(CHANNELS.memoryOptimize, async (event, opts = {}) => {
     const before = memSnapshot();

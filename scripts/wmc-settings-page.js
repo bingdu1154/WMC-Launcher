@@ -1120,6 +1120,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     memBarWrap.append(memBarFill);
     const memText = el('div', { class: 'wmc-set__memText', text: '读取中…' });
     const memBtn = el('button', { class: 'wmc-btn wmc-btn--primary', attrs: { type: 'button' }, text: '立即优化' });
+    const memDeepBtn = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '深度优化（管理员）' });
     const memResult = el('div', { class: 'wmc-set__memResult', text: '' });
 
     const refreshMem = async () => {
@@ -1156,10 +1157,32 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       }
     });
 
+    memDeepBtn.addEventListener('click', async () => {
+      memDeepBtn.disabled = true;
+      memResult.textContent = '正在请求管理员权限…（会弹 UAC）';
+      try {
+        const r = await window.wmc.tools.memoryOptimizeElevated();
+        if (r && r.ok) {
+          if (r.denied) {
+            memResult.textContent = '已取消授权，或没有可回收的进程';
+          } else {
+            memResult.textContent = `深度优化完成：回收工作集 ${r.trimmedMb} MB，系统可用 +${r.freedSystemMb} MB`;
+          }
+        } else {
+          memResult.textContent = '失败：' + ((r && r.reason) || '未知错误');
+        }
+        await refreshMem();
+      } catch (e) {
+        memResult.textContent = '失败：' + String(e?.message || e);
+      } finally {
+        memDeepBtn.disabled = false;
+      }
+    });
+
     const memBlock = el('div', { class: 'wmc-set__mem' }, [
       memText,
       memBarWrap,
-      el('div', { class: 'wmc-set__memRow' }, [memBtn, memResult]),
+      el('div', { class: 'wmc-set__memRow' }, [memBtn, memDeepBtn, memResult]),
     ]);
     refreshMem();
     const memTimer = setInterval(refreshMem, 4000);
