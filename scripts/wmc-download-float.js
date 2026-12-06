@@ -70,7 +70,11 @@ export function mountDownloadFloat(options = {}) {
   const listBox = el('div', { class: 'wmc-float__list' });
 
   const root = el('div', {
-    class: 'wmc-float',
+    /* ★ 第 213 轮（用户反馈「主题颜色不是全局」）：
+       浮窗是 body 直接子节点，不在 .wmc-scope 里 —— 主题色、深色模式、圆角、
+       字号这些偏好全都套不上，所以右下角那块永远是默认绿色。
+       给它补上 .wmc-scope，让整套变量生效（.wmc-scope 只声明变量，不影响布局）。 */
+    class: 'wmc-float wmc-scope',
     attrs: { role: 'status', 'aria-live': 'polite' },
   }, [
     el('div', { class: 'wmc-float__head' }, [
@@ -83,6 +87,12 @@ export function mountDownloadFloat(options = {}) {
   ]);
 
   document.body.append(root);
+
+  /* 浮窗是后建的，挂上之后再套一次偏好，否则要等下次改设置才变色 */
+  try {
+    const mod = options.applyPrefs;
+    if (typeof mod === 'function') mod();
+  } catch { /* 忽略 */ }
   const cleanups = [];
 
   /* ---------------------------------------------------------------- 渲染 */

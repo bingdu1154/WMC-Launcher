@@ -41,7 +41,7 @@ const iconCount = hydrateIcons(appRoot);
 
 /* 3) 外壳：导航 / 顶部栏 / 路由 */
 /* ★ 第 110 轮：右下角常驻下载进度浮窗（关掉下载页也能看到进度） */
-const downloadFloat = mountDownloadFloat({ bridge });
+const downloadFloat = mountDownloadFloat({ bridge, applyPrefs });
 window.__wmcDownloadFloat = downloadFloat;
 
 /* ★ 第 147 轮：左下角「正在下载更新」浮卡 + 下载完成后弹更新日志。
