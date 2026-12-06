@@ -149,7 +149,10 @@
   align-items: center;
   gap: 8px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(249, 250, 253, 0.94), rgba(243, 245, 249, 0.92));
+  /* 跟随主题：深色主题下用纸色（深），否则白底 + 白图标 = 看不见（用户截图） */
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--wmc-paper) 94%, transparent),
+    color-mix(in srgb, var(--wmc-paper) 89%, transparent));
   backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 2)) saturate(1.9) brightness(1.03);
   -webkit-backdrop-filter: blur(calc(var(--wmc-glass-blur, 12px) * 2)) saturate(1.9) brightness(1.03);
   border: 1px solid rgba(255, 255, 255, 0.55);
@@ -280,3 +283,53 @@
 .wmc-scope.is-nav-capsule .wmc-nav__feedback { display: none !important; }
 
 .wmc-scope.is-nav-capsule .wmc-topbar { padding-left: 96px !important; }
+
+/* 胶囊内图标的颜色必须和胶囊底色成对：纸底配墨色图标，选中项反色 */
+.wmc-scope.is-nav-capsule .wmc-nav__item { color: var(--wmc-ink) !important; }
+.wmc-scope.is-nav-capsule .wmc-nav__icon { color: var(--wmc-ink) !important; }
+.wmc-scope.is-nav-capsule .wmc-nav__item.wmc-nav__item--active { background: var(--wmc-ink) !important; }
+.wmc-scope.is-nav-capsule .wmc-nav__item.wmc-nav__item--active .wmc-nav__icon { color: var(--wmc-paper) !important; }
+
+/* =============================================================================
+   胶囊配色兜底（第 220 轮）
+   -----------------------------------------------------------------------------
+   不再依赖主题变量：直接给浅色/深色两套写死的对比配色。
+   之前"白底白图标"就是因为底色写死白、图标跟了主题色。
+   ========================================================================== */
+
+.wmc-scope.is-nav-capsule .wmc-app__nav {
+  background: rgba(248, 248, 250, 0.97) !important;
+}
+
+.wmc-scope.is-nav-capsule.is-dark .wmc-app__nav {
+  background: rgba(26, 28, 27, 0.97) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+.wmc-scope.is-nav-capsule .wmc-nav__item,
+.wmc-scope.is-nav-capsule .wmc-nav__icon { color: #23201C !important; }
+
+.wmc-scope.is-nav-capsule .wmc-nav__item {
+  background: rgba(35, 32, 28, 0.07) !important;
+}
+
+.wmc-scope.is-nav-capsule .wmc-nav__item.wmc-nav__item--active {
+  background: #23201C !important;
+}
+.wmc-scope.is-nav-capsule .wmc-nav__item.wmc-nav__item--active .wmc-nav__icon {
+  color: #FCFBF8 !important;
+}
+
+.wmc-scope.is-nav-capsule.is-dark .wmc-nav__item,
+.wmc-scope.is-nav-capsule.is-dark .wmc-nav__icon { color: #EDEAE3 !important; }
+
+.wmc-scope.is-nav-capsule.is-dark .wmc-nav__item {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.wmc-scope.is-nav-capsule.is-dark .wmc-nav__item.wmc-nav__item--active {
+  background: #EDEAE3 !important;
+}
+.wmc-scope.is-nav-capsule.is-dark .wmc-nav__item.wmc-nav__item--active .wmc-nav__icon {
+  color: #1A1C1B !important;
+}

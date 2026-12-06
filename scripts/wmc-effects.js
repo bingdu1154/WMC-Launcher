@@ -160,6 +160,27 @@ function syncGlass(prefs) {
       el.style.setProperty('background', `color-mix(in srgb, var(--wmc-paper) ${pct}%, transparent)`, 'important');
     });
 
+  /* 胶囊配色：CSS 层叠在本项目里反复被压住，改用内联（最可靠）。
+     浅色：浅底深字；深色：深底浅字。避免"白底白图标"再次出现。 */
+  (function paintCapsule() {
+    const scope = document.querySelector('.wmc-scope.wmc-app');
+    const capsule = document.querySelector('.wmc-app__nav');
+    if (!capsule) return;
+    const dark = scope && scope.classList.contains('is-dark');
+    const bg = dark ? 'rgba(26, 28, 27, 0.97)' : 'rgba(248, 248, 250, 0.97)';
+    const ink = dark ? '#EDEAE3' : '#23201C';
+    capsule.style.setProperty('background', bg, 'important');
+    capsule.style.setProperty('border-color', dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)', 'important');
+    capsule.querySelectorAll('.wmc-nav__item').forEach((item) => {
+      const active = item.classList.contains('wmc-nav__item--active');
+      item.style.setProperty('color', active ? (dark ? '#1A1C1B' : '#FCFBF8') : ink, 'important');
+      item.style.setProperty('background', active ? ink : (dark ? 'rgba(255,255,255,0.08)' : 'rgba(35,32,28,0.07)'), 'important');
+      item.querySelectorAll('.wmc-nav__icon').forEach((ic) => {
+        ic.style.setProperty('color', active ? (dark ? '#1A1C1B' : '#FCFBF8') : ink, 'important');
+      });
+    });
+  })();
+
   const next = glassElements();
   /* 目标**或参数**变了就重建。之前只比目标，导致拖动滑块完全没反应（用户反馈）。 */
   const sig = `${p_g_theme(blurPx)}|${Number(prefs.glassAlpha ?? 50)}|${next.length}`;
