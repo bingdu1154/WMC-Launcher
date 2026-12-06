@@ -1,36 +1,80 @@
 @layer wmc.tools {
 
-/* 工具箱（第 217 轮） */
-.wmc-tools { display: flex; flex-direction: column; gap: 16px; }
-.wmc-tools__head { display: flex; flex-direction: column; gap: 4px; }
-.wmc-tools__title { font-size: var(--wmc-fs-2xl); color: var(--wmc-ink); letter-spacing: 0.01em; }
-.wmc-tools__sub { font-size: var(--wmc-fs-sm); color: var(--wmc-ink-3); }
+/* 工具箱 = 网站资源集合（结构照搬 VersePc2 page-toolbox.js） */
+.wmc-toolbox { display: flex; flex-direction: column; gap: 18px; }
+.wmc-toolbox__head { display: flex; flex-direction: column; gap: 4px; }
+.wmc-toolbox__title { font-size: var(--wmc-fs-xl); color: var(--wmc-ink); }
+.wmc-toolbox__sub { font-size: var(--wmc-fs-sm); color: var(--wmc-ink-3); }
 
-.wmc-tools__grid {
+.wmc-toolbox__section { display: flex; flex-direction: column; gap: 10px; }
+.wmc-toolbox__cat {
+  margin: 0;
+  font-size: var(--wmc-fs-sm);
+  font-weight: var(--wmc-fw-bold, 600);
+  color: var(--wmc-ink-2);
+  letter-spacing: 0.02em;
+}
+
+.wmc-toolbox__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
 }
 
-.wmc-tools__card {
-  padding: 16px 18px;
-  border: 1px solid var(--wmc-line);
-  border-radius: var(--wmc-r-lg);
-  background: var(--wmc-mat-panel);
+.wmc-toolbox__card {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--wmc-line);
+  border-radius: var(--wmc-r-md, 12px);
+  background: var(--wmc-mat-panel);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 
-.wmc-tools__cardTitle { font-size: var(--wmc-fs-md); color: var(--wmc-ink); }
-.wmc-tools__cardDesc { font-size: var(--wmc-fs-xs); color: var(--wmc-ink-3); line-height: 1.6; }
-.wmc-tools__cardBody { display: flex; flex-direction: column; gap: 10px; }
-.wmc-tools__row { display: flex; gap: 8px; flex-wrap: wrap; }
+.wmc-toolbox__card:hover {
+  border-color: var(--wmc-jade-line, var(--wmc-line));
+  background: color-mix(in srgb, var(--wmc-paper) 88%, var(--wmc-jade) 6%);
+  transform: translateY(-1px);
+}
 
-.wmc-tools__info { display: flex; flex-direction: column; gap: 6px; }
-.wmc-tools__kv { display: flex; gap: 8px; font-size: var(--wmc-fs-xs); }
-.wmc-tools__k { color: var(--wmc-ink-3); flex: 0 0 72px; }
-.wmc-tools__v { color: var(--wmc-ink-2); overflow-wrap: anywhere; }
-.wmc-tools__hint { font-size: var(--wmc-fs-xs); color: var(--wmc-ink-3); }
+.wmc-toolbox__icon {
+  position: relative;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--wmc-ink) 8%, transparent);
+  overflow: hidden;
+}
+
+.wmc-toolbox__img { width: 22px; height: 22px; display: none; }
+.wmc-toolbox__img.is-ready { display: block; }
+.wmc-toolbox__letter {
+  font-family: var(--wmc-font-mono, monospace);
+  font-size: 13px;
+  color: var(--wmc-ink-2);
+}
+
+.wmc-toolbox__info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wmc-toolbox__name {
+  font-size: var(--wmc-fs-md);
+  color: var(--wmc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wmc-toolbox__desc {
+  font-size: var(--wmc-fs-xs);
+  color: var(--wmc-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 } /* end @layer */
