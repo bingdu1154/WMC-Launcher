@@ -719,3 +719,16 @@
 .wmc-page.wmc-pageIn {
   animation: wmcPageIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* 页面模块崩溃时的错误提示（避免白屏） */
+.wmc-pageError {
+  margin: 16px;
+  padding: 14px 16px;
+  border: 1px solid #C4453A;
+  border-radius: 12px;
+  background: color-mix(in srgb, #C4453A 10%, var(--wmc-paper));
+  color: var(--wmc-ink);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}

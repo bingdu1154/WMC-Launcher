@@ -240,7 +240,17 @@ export function createShell(root, options = {}) {
       });
     });
     if (pages.has(id)) {
-      const result = pages.get(id)(hooks.pageHost, api, currentParams);
+      let result = null;
+      try {
+        result = pages.get(id)(hooks.pageHost, api, currentParams);
+      } catch (err) {
+        /* 页面模块崩了不能让用户看白屏：把错误显示出来，便于定位（安卓尤其需要） */
+        const box = document.createElement('div');
+        box.className = 'wmc-pageError';
+        box.textContent = '页面加载失败：' + String((err && err.message) || err);
+        hooks.pageHost.append(box);
+        console.error('[WMC] 页面渲染失败', id, err);
+      }
       currentHandle = typeof result === 'function' ? result : (result?.destroy ?? null);
       /* 页面内容是异步渲染的，先套一遍；各页数据到位后还会再调一次 settleI18n */
       scheduleI18n();

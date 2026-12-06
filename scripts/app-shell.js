@@ -250,11 +250,13 @@ setTimeout(() => {
 /* 6.6) 背景层：按偏好渲染（无 / MC 全景 / 图片 / 视频） */
 mountBackground();
 
+/* ★ 用户协议：最优先挂载，页面模块出错也要先弹出来 */
+try { mountEula(); } catch { /* 忽略 */ }
+
 /* 6.7) 背景音乐 + 自定义标题（第 209 轮） */
 mountBgm();
 mountCustomTitle();
 mountEffects();
-mountEula();   /* 每次启动都先弹用户协议 */
 
 /* 7) 第一次启动：讲清楚这是什么、守着什么原则（只出现一次） */
 maybeShowWelcome();

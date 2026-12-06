@@ -175,6 +175,13 @@ contextBridge.exposeInMainWorld('wmc', {
     test: () => invoke('wmc:sources:test'),
   },
 
+  /* ------------------------------------------- 内置 Java 运行时（安卓专有）
+     java:download 在安卓上会抛「不支持安装 Java」，正确入口是下面这两个。 */
+  runtime: {
+    status: () => invoke('wmc:game:runtime-status'),
+    install: () => invoke('wmc:game:runtime-install'),
+  },
+
   /* ---------------------------------------------------------------- Java（检测 / 下载到启动器 runtime / 手动选择） */
   java: {
     /** 入参：{ refresh?: boolean, needMajor?: number } → { items, count, best, search, note } */

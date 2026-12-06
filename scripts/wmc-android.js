@@ -23,26 +23,24 @@
      ========================================================================== */
   setTimeout(function () {
     try {
-      if (!window.wmc || !window.wmc.java) return;
+      if (!window.wmc || !window.wmc.runtime) return;
       if (localStorage.getItem('wmc-runtime-ready') === '1') return;
-      window.wmc.java.list({ refresh: true }).then(function (r) {
-        var items = (r && r.items) || [];
-        var ok = items.some(function (it) { return it && it.ok !== false; });
-        if (ok) {
+      window.wmc.runtime.status().then(function (st) {
+        if (st && st.installed) {
           localStorage.setItem('wmc-runtime-ready', '1');
           return;
         }
-        /* 没有运行环境 → 自动安装（安卓端这是解压内置 runtime） */
         var tip = document.createElement('div');
         tip.className = 'wmc-android-tip';
         tip.textContent = '正在准备运行环境…';
         document.body.appendChild(tip);
-        window.wmc.java.download({ major: 21 }).then(function (res) {
-          tip.textContent = (res && res.ok) ? '运行环境已就绪' : '运行环境准备失败，请在「Java 与运行环境」页手动安装';
-          if (res && res.ok) localStorage.setItem('wmc-runtime-ready', '1');
-          setTimeout(function () { tip.remove(); }, res && res.ok ? 2500 : 6000);
-        }).catch(function () {
-          tip.textContent = '运行环境准备失败，请手动安装';
+        window.wmc.runtime.install().then(function (res) {
+          var ok = !!(res && res.ok);
+          tip.textContent = ok ? '运行环境已就绪' : '运行环境准备失败，请在「Java 与运行环境」页重试';
+          if (ok) localStorage.setItem('wmc-runtime-ready', '1');
+          setTimeout(function () { tip.remove(); }, ok ? 2200 : 6000);
+        }).catch(function (e) {
+          tip.textContent = '运行环境准备失败：' + String((e && e.message) || e);
           setTimeout(function () { tip.remove(); }, 6000);
         });
       }).catch(function () { /* 忽略 */ });
