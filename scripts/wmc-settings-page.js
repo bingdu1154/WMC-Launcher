@@ -755,7 +755,8 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       });
       btn.style.setProperty('--dot', a.color);
       cleanups.push(on(btn, 'click', () => {
-        set({ accent: a.value });
+        /* 选主题色本质就是自定义主题：不同时切主题，第一次点击看不到变化（用户反馈要点两次） */
+        set({ accent: a.value, theme: 'custom' });
         customPick.classList.remove('is-active');
       }));
       accentBox.append(btn);
@@ -1059,7 +1060,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     /* ══════════════════════════════════════════════════════════════════════
        ★ 第 214 轮（图 1）：视觉特效
        ══════════════════════════════════════════════════════════════════════ */
-    const fxSwitch = (key, label, hint) => {
+    const fxSwitch = (key, label, hint, isSub = false) => {
       const chk = el('input', { class: 'wmc-set__fxChk', attrs: { type: 'checkbox' } });
       chk.checked = readPrefs()[key] === true;
       chk.addEventListener('change', () => {
@@ -1078,7 +1079,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         }
         render();
       });
-      return el('div', { class: 'wmc-set__fxRow' }, [
+      return el('div', { class: 'wmc-set__fxRow' + (isSub ? ' wmc-set__fxRow--sub' : '') }, [
         el('label', { class: 'wmc-set__fxHead' }, [chk, el('span', { text: label })]),
         hint ? el('div', { class: 'wmc-set__fxHint', text: hint }) : null,
       ].filter(Boolean));
@@ -1095,7 +1096,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         writePrefs({ ...readPrefs(), [key]: v });
         applyPrefs();
       });
-      return el('div', { class: 'wmc-set__fxRow' }, [
+      return el('div', { class: 'wmc-set__fxRow' + (isSub ? ' wmc-set__fxRow--sub' : '') }, [
         el('div', { class: 'wmc-set__fxHead' }, [el('span', { text: label })]),
         el('div', { class: 'wmc-set__fxSliderRow' }, [inp, val]),
       ]);
@@ -1107,8 +1108,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       glassOn ? fxSlider('glassBlur', '背景虚化', 0, 100, 1, '%', (v) => v + '%') : null,
       glassOn ? fxSlider('glassAlpha', '玻璃透明度', 0, 100, 1, '%', (v) => v + '%') : null,
       fxSwitch('navCompact', '简约导航栏', '开启后左侧改为纯图标轨；关闭使用经典竖栏（图标 + 名称）。'),
-      readPrefs().navCompact ? fxSwitch('navHideLabel', '导航栏按钮名称隐藏', '开启后简约导航只显示图标，不显示按钮名称。') : null,
-      readPrefs().navCompact ? fxSwitch('navAutoCollapse', '导航栏单击自动收回', '开启后点击导航项会自动收起为图标状态。') : null,
+      readPrefs().navCompact ? fxSwitch('navAutoCollapse', '导航栏单击自动收回', '开启后点击导航项会自动收起为图标状态。', true) : null,
       fxSwitch('rememberWindow', '记住启动器窗口大小', '下次打开恢复上次关闭时的窗口尺寸与位置。'),
       fxSwitch('startFullscreen', '启动时全屏', '每次打开启动器都以全屏显示（优先于窗口大小记忆）。'),
       fxSwitch('edgeFade', '页面贴边渐隐', '滚动到顶部/底部时内容逐渐淡出；关掉后内容始终完整显示。'),

@@ -160,6 +160,29 @@ function syncGlass(prefs) {
       el.style.setProperty('background', `color-mix(in srgb, var(--wmc-paper) ${pct}%, transparent)`, 'important');
     });
 
+  /* 胶囊内的收起按钮：用户要求"能收起来"。按钮注入到胶囊顶部，点击折叠。 */
+  (function ensureCapsuleToggle() {
+    const capsule = document.querySelector('.wmc-app__nav');
+    if (!capsule) return;
+    let btn = capsule.querySelector('.wmc-navFold');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wmc-navFold';
+      btn.setAttribute('aria-label', '收起导航');
+      btn.innerHTML = '<span data-wmc-icon="chevron-down"></span>';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.body.classList.toggle('wmc-nav-open');
+      });
+      capsule.insertBefore(btn, capsule.firstChild);
+      /* 图标由统一渲染器补上 */
+      try {
+        window.wmcIcons && window.wmcIcons.render && window.wmcIcons.render(btn);
+      } catch { /* 忽略 */ }
+    }
+  })();
+
   /* 胶囊配色：CSS 层叠在本项目里反复被压住，改用内联（最可靠）。
      浅色：浅底深字；深色：深底浅字。避免"白底白图标"再次出现。 */
   (function paintCapsule() {

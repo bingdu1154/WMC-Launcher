@@ -333,3 +333,31 @@
 .wmc-scope.is-nav-capsule.is-dark .wmc-nav__item.wmc-nav__item--active .wmc-nav__icon {
   color: #1A1C1B !important;
 }
+
+/* 胶囊内的收起按钮 */
+.wmc-navFold {
+  width: 40px;
+  height: 28px;
+  margin: 0 auto 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+  position: relative;
+  z-index: 2;
+}
+.wmc-navFold:hover { opacity: 1; }
+.wmc-navFold svg { width: 14px; height: 14px; }
+
+/* 子功能缩进（参考图 2）：左侧一条竖线 + 内容缩进 */
+.wmc-set__fxRow--sub {
+  margin-left: 25px;
+  padding-left: 14px;
+  border-left: 2px solid var(--wmc-line);
+  border-bottom: 0;
+}
