@@ -1748,47 +1748,53 @@ Get-Process | Where-Object { $_.WorkingSet64 -gt 80MB -and $_.Id -ne $PID } | Fo
       fsx.rmSync(marker, { force: true });
     } catch { return { ok: false, reason: '无法写入脚本' }; }
 
-    /* 启动提权进程。
-       之前的写法把参数塞进 -ArgumentList 的一长串里，引号在多层解析中被吞，
-       结果 Start-Process 什么都没做（用户反馈"等半天没弹 UAC"）。
-       现在改用最外层 -Command 直接调用，并把路径用双引号包住（兼容含空格的路径）。 */
+    /* 启动提权进程，然后**轮询结果文件**。
+       不再依赖子进程退出（Start-Process -Wait 在 RunAs 下常常立刻返回），
+       提权后的 PowerShell 会独立把结果写进 marker，我们读它。 */
     const argLine = '-NoProfile -ExecutionPolicy Bypass -File "' + script + '"';
-    const cmd = 'Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Normal -ArgumentList ' + "'" + argLine + "'";
+    const cmd = 'Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Normal -ArgumentList '
+      + "'" + argLine + "'";
 
-    const result = await new Promise((resolve) => {
-      let child;
-      try {
-        child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], {
-          windowsHide: true,
-        });
-      } catch (e) { resolve({ ok: false, reason: String(e && e.message) }); return; }
-
-      let stderr = '';
-      try { child.stderr.on('data', (d) => { stderr += d.toString(); }); } catch { /* 忽略 */ }
-
-      /* 30 秒还没结束就认为用户没授权（或取消了） */
-      const timer = setTimeout(() => {
-        try { child.kill(); } catch { /* 忽略 */ }
-        resolve({ ok: false, reason: '未检测到授权窗口（可能被系统策略拦截）', stderr: stderr.slice(0, 200) });
-      }, 30000);
-
-      child.on('error', (e) => {
-        clearTimeout(timer);
-        resolve({ ok: false, reason: String(e && e.message) });
-      });
-      child.on('close', (code) => {
-        clearTimeout(timer);
-        resolve({ ok: true, exitCode: code, stderr: stderr.slice(0, 200) });
-      });
-    });
-
-    let trimmedMb = 0;
+    let launchErr = '';
     try {
-      const txt = fsx.readFileSync(marker, 'utf8').trim();
-      trimmedMb = Number(String(txt).split(/\s+/).pop()) || 0;
-      fsx.rmSync(marker, { force: true });
-    } catch { /* 用户取消 UAC 就没有结果文件 */ }
+      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], {
+        windowsHide: true,
+      });
+      child.on('error', (e) => { launchErr = String(e && e.message); });
+      /* 只等它把命令递出去，不等提权进程结束 */
+      await new Promise((resolve) => {
+        const t = setTimeout(resolve, 8000);
+        child.on('close', () => { clearTimeout(t); resolve(); });
+      });
+    } catch (e) {
+      launchErr = String(e && e.message);
+    }
+
+    /* 最多等 45 秒结果文件 */
+    let trimmedMb = 0;
+    let gotResult = false;
+    for (let i = 0; i < 45; i += 1) {
+      await new Promise((r) => setTimeout(r, 1000));
+      try {
+        if (fsx.existsSync(marker)) {
+          const txt = fsx.readFileSync(marker, 'utf8').replace(/^\uFEFF/, '').trim();
+          trimmedMb = Number(String(txt).split(/\s+/).pop()) || 0;
+          gotResult = true;
+          fsx.rmSync(marker, { force: true });
+          break;
+        }
+      } catch { /* 继续等 */ }
+    }
     try { fsx.rmSync(script, { force: true }); } catch { /* 忽略 */ }
+
+    if (!gotResult) {
+      return {
+        ok: false,
+        reason: launchErr
+          ? ('无法启动提权进程：' + launchErr)
+          : '提权进程没有返回结果（可能被安全软件拦截，或 UAC 框被关闭）',
+      };
+    }
 
     await new Promise((r) => setTimeout(r, 500));
     const after = memSnapshot();
@@ -1798,7 +1804,6 @@ Get-Process | Where-Object { $_.WorkingSet64 -gt 80MB -and $_.Id -ne $PID } | Fo
       after,
       trimmedMb,
       freedSystemMb: Math.max(0, after.freeMb - before.freeMb),
-      denied: trimmedMb === 0,
     };
   });
 
