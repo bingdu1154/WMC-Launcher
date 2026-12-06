@@ -131,10 +131,8 @@ function glassElements() {
   if (nav) out.push(nav);
   if (topbar) out.push(topbar);
   /* 主要面板也上玻璃（参考实现同样只作用于"主要区域"） */
-  document.querySelectorAll('.wmc-panel, .wmc-set__section').forEach((el) => {
-    out.push(el);
-  });
-  return out.slice(0, 12);
+  /* 只有导航与顶栏做折射：面板数量太多，每个都要生成位移贴图，明显掉帧 */
+  return out;
 }
 
 function syncGlass(prefs) {
@@ -225,7 +223,7 @@ export function applyNavLayout(open) {
 
   /* 胶囊脱流 → 内容占满整行 */
   app.style.setProperty('grid-template-columns', 'minmax(0, 1fr)', 'important');
-  document.body.classList.toggle('wmc-nav-open', open === true);
+  document.body.classList.toggle('wmc-nav-open', true);
 }
 
 /* ---------------------------------------------------------------- 总入口 */

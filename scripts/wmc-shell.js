@@ -119,58 +119,18 @@ export function createShell(root, options = {}) {
     /* [第 141 轮] 导航栏最下面的反馈按钮 */
     feedback: qs(root, '[data-wmc-feedback]'),
     feedbackIcon: qs(root, '[data-wmc-feedback-icon]'),
-    navToggle: qs(root, '[data-wmc-nav-toggle]'),
   };
   if (!hooks.menu) throw new Error('createShell: 缺少 [data-wmc-nav-menu]');
 
-  /* ★ 第 215 轮（图 1 / 参考 VersePc2）：简约导航 = 折叠按钮 + 向下抽出。
-     点按钮开合；点了导航项自动收回（对应「导航栏单击自动收回」偏好）。 */
-  (function bindNavDrawer() {
+  /* 第 219 轮：折叠按钮已删除，胶囊常开，不再需要抽屉状态机 */
+  (function bindNavCapsule() {
     const scope = root.closest('.wmc-scope') || document.querySelector('.wmc-scope');
-    if (!scope || !hooks.navToggle) return;
-    const sync = (open) => {
-      scope.classList.toggle('is-nav-open', open);
-      /* 同时挂到 <html>：它不会被页面重绘替换，作为唯一可靠的状态源 */
-      document.body.classList.toggle('wmc-nav-open', open);
-      hooks.navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      /* 直接写内联样式：实测 CSS 层叠会被页面其它规则压住（opacity 一直是 0），
-         内联 + !important 优先级最高，行为确定。 */
-      const nav = scope.querySelector('.wmc-app__nav');
-      if (!nav) return;
-      if (!scope.classList.contains('is-nav-capsule')) {
-        nav.style.removeProperty('transform');
-        nav.style.removeProperty('opacity');
-        nav.style.removeProperty('pointer-events');
-        return;
-      }
-      /* 展开/收起只切 body 类，样式全在 CSS（照抄 Verse 的 max-height 胶囊） */
-      document.body.classList.toggle('wmc-nav-open', scope.classList.contains('is-nav-open'));
-      try { window.__wmcApplyNavLayout && window.__wmcApplyNavLayout(scope.classList.contains('is-nav-open')); } catch { /* 忽略 */ }
-    };
-    hooks.navToggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      sync(!scope.classList.contains('is-nav-open'));
-    });
-    /* 点导航项后收回 */
+    if (!scope) return;
     document.addEventListener('click', (e) => {
       const item = e.target && e.target.closest ? e.target.closest('.wmc-nav__item') : null;
       if (!item) return;
-      let auto = false;
-      try {
-        const p = JSON.parse(localStorage.getItem('wmc-prefs-v1') || '{}');
-        auto = p.navAutoCollapse === true;
-      } catch { auto = false; }
-      if (auto || scope.classList.contains('is-nav-open')) sync(false);
-    });
-    /* 点空白处也收回 */
-    document.addEventListener('click', (e) => {
-      if (!scope.classList.contains('is-nav-open')) return;
-      if (e.target && e.target.closest && e.target.closest('.wmc-app__nav, .wmc-navToggle')) return;
-      sync(false);
-    });
-    /* 离开简约模式时复位 */
-    window.addEventListener('wmc:navigate', () => {
-      if (!scope.classList.contains('is-nav-capsule')) sync(false);
+      /* 点了导航项后收起胶囊（保持原有交互习惯） */
+      document.body.classList.remove('wmc-nav-open');
     });
   })();
   if (!hooks.pageHost) throw new Error('createShell: 缺少 [data-wmc-page-host]');

@@ -257,3 +257,26 @@
 
 /* 展开状态标记（样式主体在 body.wmc-nav-open 上） */
 .wmc-scope.is-nav-open .wmc-navToggle__caret { transform: rotate(180deg); }
+
+/* =============================================================================
+   第 219 轮：去掉折叠按钮后，胶囊常驻显示
+   -----------------------------------------------------------------------------
+   用户要求删除「导航」按钮（图 4）。没有开关就让它一直展开，
+   同时隐藏品牌块与用户块 —— 那两个白色大块就是截图里那块"白团"。
+   ========================================================================== */
+
+.wmc-navToggle { display: none !important; }
+
+.wmc-scope.is-nav-capsule .wmc-app__nav {
+  max-height: 640px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.wmc-scope.is-nav-capsule .wmc-nav__brand,
+.wmc-scope.is-nav-capsule .wmc-nav__user,
+.wmc-scope.is-nav-capsule .wmc-nav__group,
+.wmc-scope.is-nav-capsule .wmc-nav__version,
+.wmc-scope.is-nav-capsule .wmc-nav__feedback { display: none !important; }
+
+.wmc-scope.is-nav-capsule .wmc-topbar { padding-left: 96px !important; }
