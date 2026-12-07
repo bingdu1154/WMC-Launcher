@@ -284,6 +284,8 @@ contextBridge.exposeInMainWorld('wmc', {
   tools: {
     pickDir: () => invoke('wmc:tools:pick-dir'),
     favicon: (domain) => invoke('wmc:tools:favicon', { domain }),
+    memoryInfo: () => invoke('wmc:mem:info'),
+    memoryOptimize: (opts) => invoke('wmc:mem:optimize', opts || {}),
     download: (opts) => invoke('wmc:tools:download', opts || {}),
     onProgress: (cb) => {
       const ch = 'wmc:tools:download:progress';

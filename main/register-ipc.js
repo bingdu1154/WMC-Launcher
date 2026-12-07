@@ -104,6 +104,8 @@ const CHANNELS = {
   toolsDownload: 'wmc:tools:download',
   toolsDownloadProgress: 'wmc:tools:download:progress',
   toolsFavicon: 'wmc:tools:favicon',
+  memoryInfo: 'wmc:mem:info',
+  memoryOptimize: 'wmc:mem:optimize',
   downloadStart: 'wmc:download:start',
   downloadCancel: 'wmc:download:cancel',
   downloadProgress: 'wmc:download:progress',
@@ -1629,6 +1631,19 @@ const terracottaDl = require('./wmc-terracotta-download');
     });
     if (picked.canceled || !picked.filePaths?.length) return { ok: false, cancelled: true };
     return { ok: true, dir: picked.filePaths[0] };
+  });
+
+  /* ★ 第 235 轮：内存优化（用户要求：至少降 40%）
+     普通优化只清缓存；深度优化提权后清工作集 + 系统文件缓存 + 待机列表。 */
+  const memoryMod = require('./wmc-memory.js');
+  handle(CHANNELS.memoryInfo, async () => memoryMod.snapshot());
+  handle(CHANNELS.memoryOptimize, async (event, opts = {}) => {
+    const deep = opts && opts.deep === true;
+    if (!deep) {
+      const ses = event.sender ? event.sender.session : session.defaultSession;
+      return memoryMod.optimizeLight(ses);
+    }
+    return memoryMod.optimizeDeep();
   });
 
   /* 工具箱图标：主进程抓 favicon 转 data URL（渲染层受 CSP 限制，直连常常失败） */

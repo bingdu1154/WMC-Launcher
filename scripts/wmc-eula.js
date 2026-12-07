@@ -1,8 +1,8 @@
 /**
  * WMC · 用户协议弹窗（第 229 轮）
  * ===========================================================================
- * 用户要求：电脑版和手机版**每次打开**都要先看条例，同意才能用，不同意就退出。
- *   · 不做"只弹一次"，每次启动都弹
+ * 第 235 轮调整：**只在第一次启动时弹出**，同意后记住（用户要求）。
+ *   · 不同意 → 桌面关闭窗口 / 安卓退出
  *   · 不同意 → 桌面版关闭窗口 / 安卓版关掉 Activity（回退到"无法使用"）
  *   · 条例内容与项目实际行为一致（本地优先、不上传存档、非官方修改版）
  * ===========================================================================
@@ -105,9 +105,16 @@ function exitApp() {
   document.body.innerHTML = '<div class="wmc-eula__blocked">已退出</div>';
 }
 
+const AGREE_KEY = 'wmc-eula-agreed-v1';
+
 export function mountEula() {
   if (mounted) return;
   mounted = true;
+
+  /* 只在第一次启动时弹（用户要求）：同意过就不再打扰 */
+  try {
+    if (localStorage.getItem(AGREE_KEY) === '1') return;
+  } catch { /* 隐私模式忽略 */ }
 
   const { root, agree, deny } = buildOverlay();
   document.body.append(root);
@@ -118,6 +125,7 @@ export function mountEula() {
     document.documentElement.classList.remove('wmc-eula-open');
     root.classList.add('is-leaving');
     setTimeout(() => root.remove(), 200);
+    try { localStorage.setItem(AGREE_KEY, '1'); } catch { /* 忽略 */ }
     try { window.dispatchEvent(new CustomEvent('wmc:eula-agreed')); } catch { /* 忽略 */ }
   });
 
