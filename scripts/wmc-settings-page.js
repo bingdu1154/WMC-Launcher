@@ -1121,7 +1121,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
     memBar.append(memFill);
     const memResult = el('div', { class: 'wmc-set__memResult', text: '' });
     const memBtn = el('button', { class: 'wmc-btn', attrs: { type: 'button' }, text: '立即优化' });
-    const memDeep = el('button', { class: 'wmc-btn wmc-btn--primary', attrs: { type: 'button' }, text: '深度优化（需管理员）' });
+    const memDeep = el('button', { class: 'wmc-btn wmc-btn--primary', attrs: { type: 'button' }, text: '优化内存（需管理员）' });
 
     const refreshMem = async () => {
       try {
@@ -1148,7 +1148,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       try {
         const r = await window.wmc.tools.memoryOptimize({ deep: true });
         if (r && r.ok) {
-          memResult.textContent = `完成：释放 ${r.freedMb} MB（回收工作集 ${r.trimmedMb} MB），占用下降 ${r.dropPct}%`;
+          memResult.textContent = `完成：使用中 ${r.beforePct}% → ${r.afterPct}%（释放 ${r.freedMb} MB，其中待机 ${r.standbyFreedMb} MB）`;
         } else {
           memResult.textContent = '失败：' + ((r && r.reason) || '未知');
         }

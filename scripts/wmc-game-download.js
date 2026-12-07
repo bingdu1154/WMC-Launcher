@@ -297,10 +297,11 @@ export async function mountGameDownload(host, { bridge, shell } = {}) {
       bridge,
       versionId: id,
       source: state.source,
-      onDone: () => {
-        // 安装完成后自动把该版本设为目标版本，首页/启动控制台立刻能看到
-        bridge.configPatch({ lastVersionId: id })
-          .then(() => refreshTargetHint(id))
+      onDone: (result) => {
+        // 安装完成后自动把该版本设为目标版本；有隔离名时用隔离目录（启动走的是目录名）
+        const target = (result && result.isolation) ? result.isolation : id;
+        bridge.configPatch({ lastVersionId: target })
+          .then(() => refreshTargetHint(target))
           .catch(() => { /* 写配置失败不影响安装结果 */ });
       },
     });
