@@ -103,6 +103,7 @@ export function mountMultiplayer(host, options = {}) {
     const map = {
       loading: ['正在检测陶瓦联机…', 'idle'],
       'no-exe': ['还没配置陶瓦联机核心', 'warn'],
+      unsupported: ['当前设备暂不支持联机', 'warn'],
       stopped: ['陶瓦联机没有在运行', 'idle'],
       starting: ['正在启动陶瓦联机…', 'busy'],
       live: ['陶瓦联机已连接', 'ok'],
@@ -430,6 +431,14 @@ export function mountMultiplayer(host, options = {}) {
       case 'no-exe':
         children.push(renderNoExe());
         break;
+      case 'unsupported':
+        children.push(card('安卓版联机暂不可用', '这一版先把启动、下载、登录修好，联机核心会在后续版本接入', [
+          el('div', { class: 'wmc-mp__alert wmc-mp__alert--warn' }, [
+            el('div', { class: 'wmc-mp__alertTitle', text: state.lastReason || '联机核心在这台设备上会原生崩溃，已临时停用' }),
+            el('div', { class: 'wmc-mp__alertBody', text: '电脑版联机不受影响；安卓端可以先用局域网直连，或在电脑上建房后再让手机加入。' }),
+          ]),
+        ]));
+        break;
       case 'stopped':
         children.push(renderStopped());
         break;
@@ -484,6 +493,12 @@ export function mountMultiplayer(host, options = {}) {
     try {
       const r = await tc.state();
       if (disposed) return;
+      if (r?.unsupported) {
+        state.phase = 'unsupported';
+        state.lastReason = String(r.reason || '当前设备暂不支持联机');
+        render();
+        return;
+      }
       if (!r?.ok || !r.running) {
         /* 没在跑：区分「没安装」和「只是没启动」 */
         if (state.phase !== 'no-exe' && state.phase !== 'starting') {
@@ -649,6 +664,12 @@ export function mountMultiplayer(host, options = {}) {
     try {
       const loc = await tc.locate();
       if (disposed) return;
+      if (loc?.unsupported) {
+        state.phase = 'unsupported';
+        state.lastReason = String(loc.reason || '当前设备暂不支持联机');
+        render();
+        return;
+      }
       if (!loc?.found && !loc?.lockPort) {
         state.phase = 'no-exe';
         state.exePath = loc?.path || '';
