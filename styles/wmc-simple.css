@@ -160,3 +160,28 @@
 .wmc-scope.is-simple .wmc-hero__art { display: none !important; }
 .wmc-scope.is-simple .wmc-hero__title { font-size: 24px; }
 .wmc-scope.is-simple .wmc-hero__actions { justify-content: center; }
+
+/* 简洁模式 · 版本行不溢出（长版本名不撑破卡片） */
+.wmc-scope.is-simple .wmc-hero { width: min(620px, 94%); }
+.wmc-scope.is-simple .wmc-hero__versionRow {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 8px;
+}
+.wmc-scope.is-simple .wmc-verPill {
+  max-width: 100%;
+  min-width: 0;
+}
+.wmc-scope.is-simple .wmc-verPill__label,
+.wmc-scope.is-simple .wmc-verPill__value { white-space: nowrap; }
+.wmc-scope.is-simple .wmc-select,
+.wmc-scope.is-simple .wmc-select__trigger { min-width: 0; max-width: 100%; }
+.wmc-scope.is-simple .wmc-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 46ch;
+}
+/* 长版本名优先换行在“版本”标签后，而不是整行溢出 */
+.wmc-scope.is-simple .wmc-verPill { flex: 0 1 auto; }
