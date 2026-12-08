@@ -115,6 +115,38 @@ export async function mountHome(host, { bridge, shell } = {}) {
 
   if (hooks.launchIcon) hooks.launchIcon.innerHTML = iconSvg('play', 16);
 
+  /* 简洁模式：把头像放进首屏中央（仿 Verse 那种居中卡片） */
+  function ensureHeroAvatar() {
+    try {
+      const prefs = readPrefsSafe();
+      const hero = host.querySelector('.wmc-hero');
+      if (!hero) return;
+      let av = hero.querySelector('.wmc-hero__avatar');
+      if (!prefs.simpleMode) { if (av) av.remove(); return; }
+      if (!av) {
+        av = document.createElement('div');
+        av.className = 'wmc-hero__avatar';
+        hero.insertBefore(av, hero.firstChild);
+      }
+      const navAv = document.querySelector('.wmc-nav__avatar');
+      if (navAv) {
+        av.innerHTML = '';
+        const clone = navAv.cloneNode(true);
+        clone.className = 'wmc-hero__avatarInner';
+        av.append(clone);
+      }
+    } catch { /* 忽略 */ }
+  }
+  /* 偏好变化 / 页面重建时也要跟着变：轮询（开销极低） */
+  const avatarTimer = setInterval(ensureHeroAvatar, 1200);
+  cleanups.push(() => clearInterval(avatarTimer));
+
+  function readPrefsSafe() {
+    try {
+      return JSON.parse(localStorage.getItem('wmc-ui-prefs') || '{}');
+    } catch { return {}; }
+  }
+
   /* ---------------------------------------------------------------- 数据 */
   let config = await bridge.configGet();
 
@@ -133,7 +165,7 @@ export async function mountHome(host, { bridge, shell } = {}) {
     system = s || {};
     javaList = Array.isArray(j) ? j : [];
     account = a || null;
-    try { render(); } catch { /* 渲染还没建好就等下一轮 */ }
+    try { render(); ensureHeroAvatar(); } catch { /* 渲染还没建好就等下一轮 */ }
   }).catch(() => { /* 忽略 */ });
 
   const memory = Number(config?.maxMemoryMb) || 0;

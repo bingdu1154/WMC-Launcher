@@ -95,3 +95,64 @@
 .wmc-scope.is-simple .wmc-dl__search,
 .wmc-scope.is-simple .wmc-dl__refresh,
 .wmc-scope.is-simple .wmc-dl__count { display: none !important; }
+
+/* =============================================================================
+   简洁模式 · 首页居中（参考 Verse 的居中卡片）
+   ========================================================================== */
+.wmc-scope.is-simple .wmc-home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 150px);
+}
+
+.wmc-scope.is-simple .wmc-hero {
+  width: min(520px, 92%);
+  margin: 0 auto !important;
+  padding: 24px 20px !important;
+  text-align: center;
+  align-items: center;
+  border-radius: 16px;
+}
+
+/* 中央头像 */
+.wmc-hero__avatar { display: none; }
+.wmc-scope.is-simple .wmc-hero__avatar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.wmc-scope.is-simple .wmc-hero__avatarInner {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  font-size: 34px;
+  display: grid;
+  place-items: center;
+}
+
+/* 标题、版本行、按钮都居中 */
+.wmc-scope.is-simple .wmc-hero__title,
+.wmc-scope.is-simple .wmc-hero__versionRow,
+.wmc-scope.is-simple .wmc-hero__actions { justify-content: center; text-align: center; }
+.wmc-scope.is-simple .wmc-hero__actions { width: 100%; }
+
+/* 左侧账户区：只留头像 */
+.wmc-scope.is-simple .wmc-nav__userName,
+.wmc-scope.is-simple .wmc-nav__state,
+.wmc-scope.is-simple .wmc-nav__version { display: none !important; }
+.wmc-scope.is-simple .wmc-nav__user { justify-content: center; padding: 8px 0 !important; }
+.wmc-scope.is-simple .wmc-nav__avatar { margin: 0 auto; }
+
+/* 居中卡改成上下结构：头像 → 标题 → 版本 → 启动（去掉右侧装饰图） */
+.wmc-scope.is-simple .wmc-hero {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.wmc-scope.is-simple .wmc-hero__deco,
+.wmc-scope.is-simple .wmc-hero__aside,
+.wmc-scope.is-simple .wmc-hero__art { display: none !important; }
+.wmc-scope.is-simple .wmc-hero__title { font-size: 24px; }
+.wmc-scope.is-simple .wmc-hero__actions { justify-content: center; }
