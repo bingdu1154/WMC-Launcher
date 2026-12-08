@@ -44,6 +44,7 @@ export const DEFAULT_PREFS = {
   startFullscreen: false,// 启动时全屏
   edgeFade: true,        // 页面贴边渐隐
   memAutoOptimize: true, // 启动时自动压一次内存
+  reportAuto: true,      // 启动失败时自动上报（可在设置关闭）
   /* 全景专用：主题 / 转速(1-10) / 是否跟随鼠标 */
   panoTheme: 'overworld',
   panoSpeed: 5,

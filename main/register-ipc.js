@@ -106,6 +106,7 @@ const CHANNELS = {
   toolsFavicon: 'wmc:tools:favicon',
   memoryInfo: 'wmc:mem:info',
   memoryOptimize: 'wmc:mem:optimize',
+  reportUpload: 'wmc:report:upload',
   downloadStart: 'wmc:download:start',
   downloadCancel: 'wmc:download:cancel',
   downloadProgress: 'wmc:download:progress',
@@ -332,7 +333,8 @@ function registerWmcIpc(deps = {}) {
   const logger = deps.logger || console;
   /* 启动器所在目录：runtime/（自带 Java）与实际运行时都放这里，绝不写系统目录。
      ★ 第 185 轮修复（用户实测 ENOTDIR）：
-       打包后 app.getAppPath() 返回的是 **...esourcespp.asar 这个文件**，
+       打包后 app.getAppPath() 返回的是 **...
+esourcespp.asar 这个文件**，
        在它下面建 .wmc-cache 会被系统当「父级不是目录」直接拒绝，
        报错 ENOTDIR, not a directory。之前还把这个错怪到杀毒/C 盘上，误导用户。
        正确做法：打包运行时用 exe 所在目录（绿色版解压位置），开发态才用 app 目录。 */
@@ -1631,6 +1633,16 @@ const terracottaDl = require('./wmc-terracotta-download');
     });
     if (picked.canceled || !picked.filePaths?.length) return { ok: false, cancelled: true };
     return { ok: true, dir: picked.filePaths[0] };
+  });
+
+  /* ★ 第 238 轮：启动问题上报（可在设置关闭） */
+  const reportMod = require('./wmc-report.js');
+  handle(CHANNELS.reportUpload, async (_event, payload = {}) => {
+    try {
+      return await reportMod.report({ ...payload, dir: userDataDir || undefined });
+    } catch (e) {
+      return { ok: false, reason: String(e && e.message) };
+    }
   });
 
   /* ★ 第 235 轮：内存优化（用户要求：至少降 40%）

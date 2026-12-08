@@ -1268,6 +1268,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         el('div', { class: 'wmc-set__jvmHint', text: jvmHintText() }),
       ]),
       section(t('settings.about'), [
+        fxSwitch('reportAuto', '启动失败时自动上报', '把启动错误匿名上传到 mclo.gs 生成链接，方便排查。关闭后不会上传任何内容。', false),
         ...renderUpdateBlock(),
         row(t('settings.dataSource'), el('span', { class: 'wmc-set__value', text: 'Modrinth · CurseForge · Mojang 官方清单' })),
       ]),

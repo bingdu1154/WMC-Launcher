@@ -286,6 +286,8 @@ contextBridge.exposeInMainWorld('wmc', {
     favicon: (domain) => invoke('wmc:tools:favicon', { domain }),
     memoryInfo: () => invoke('wmc:mem:info'),
     memoryOptimize: (opts) => invoke('wmc:mem:optimize', opts || {}),
+    /** 上报启动问题：{ kind, message, stack, extra } → { ok, url } */
+    report: (payload) => invoke('wmc:report:upload', payload || {}),
     download: (opts) => invoke('wmc:tools:download', opts || {}),
     onProgress: (cb) => {
       const ch = 'wmc:tools:download:progress';

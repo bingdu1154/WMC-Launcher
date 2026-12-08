@@ -1,16 +1,16 @@
 /**
- * WMC · 启动引导（第 232 轮）
+ * WMC · 启动引导（第 238 轮）
  * ===========================================================================
- * 关键约束（诊断条实测）：
- *   app.html 的 CSP 是 `connect-src 'none'` —— 动态 import() / fetch 都被拦：
- *       Refused to connect ... violates "connect-src 'none'"
- *   而 <script type="module" src=...> 走的是 script-src，不受影响。
- *
- * 所以这里不写 import()，改为用 JS 创建 module script 标签加载主模块，
- * 并用它的 onerror 捕获加载失败（错误仍可见，且不破坏 CSP 策略）。
+ * 职责：
+ *   ① 捕获启动期错误并显示在页面顶部（安卓 WebView 没有控制台，只能这样看）
+ *   ② 用 module script 标签加载 app-shell.js（不能写 import()，
+ *      因为 CSP 是 connect-src 'self'，动态 import 会被拦）
+ *   ③ 启动失败时**自动上报**（mclo.gs），可在设置里关闭
  * ========================================================================== */
 (function () {
   'use strict';
+
+  var reported = false;
 
   function show(msg) {
     try {
@@ -27,20 +27,56 @@
     } catch (e) { /* 忽略 */ }
   }
 
+  function appendLine(text) {
+    try {
+      var bar = document.getElementById('wmcBootError');
+      if (bar) bar.textContent += '\n\n' + text;
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* 自动上报（设置里可关：wmc-ui-prefs.reportAuto === false） */
+  function autoReport(kind, message, stack) {
+    if (reported) return;
+    try {
+      var raw = localStorage.getItem('wmc-ui-prefs');
+      var prefs = raw ? JSON.parse(raw) : {};
+      if (prefs && prefs.reportAuto === false) return;
+    } catch (e) { /* 读不到就按默认上报 */ }
+    if (!window.wmc || !window.wmc.tools || typeof window.wmc.tools.report !== 'function') return;
+    reported = true;
+    try {
+      window.wmc.tools.report({
+        kind: kind,
+        message: String(message || ''),
+        stack: String(stack || ''),
+        platform: navigator.platform,
+      }).then(function (r) {
+        if (r && r.ok && r.url) appendLine('已自动上报：' + r.url);
+        else appendLine('自动上报失败：' + ((r && r.reason) || '未知'));
+      }).catch(function (e2) {
+        appendLine('自动上报异常：' + String((e2 && e2.message) || e2));
+      });
+    } catch (e3) { /* 忽略 */ }
+  }
+
   window.addEventListener('error', function (e) {
     var t = e && e.target;
     if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
       show('资源加载失败：' + (t.src || t.href));
+      autoReport('resource', t.src || t.href, '');
     } else {
       show('脚本错误：' + ((e && e.message) || '未知'));
+      autoReport('script', (e && e.message) || '未知', (e && e.error && e.error.stack) || '');
     }
   }, true);
 
   window.addEventListener('unhandledrejection', function (e) {
     var r = e && e.reason;
     show('未处理异常：' + ((r && (r.message || r)) || '未知'));
+    autoReport('rejection', (r && (r.message || r)) || '未知', (r && r.stack) || '');
   });
 
+  /* 用 module script 标签加载主模块（受 script-src 管辖，符合现有 CSP） */
   try {
     var s = document.createElement('script');
     s.type = 'module';
@@ -48,10 +84,12 @@
     s.addEventListener('load', function () { window.__wmcShellLoaded = true; });
     s.addEventListener('error', function () {
       show('app-shell.js 加载失败（可能没打进包，或 MIME 不对）');
+      autoReport('module', 'app-shell.js 加载失败', '');
     });
     (document.body || document.head).appendChild(s);
   } catch (e) {
     show(String((e && e.message) || e));
+    autoReport('module', String((e && e.message) || e), '');
   }
 
   setTimeout(function () {
@@ -59,6 +97,7 @@
       var host = document.querySelector('[data-wmc-page-host]');
       if (!host || host.childElementCount === 0) {
         show('界面未初始化：app-shell.js 可能没有执行');
+        autoReport('no-mount', '页面未挂载', '');
       }
     } catch (e) { /* 忽略 */ }
   }, 6000);
