@@ -12,7 +12,18 @@
 
   var reported = false;
 
+  /* 只有调试时（?debug=1 或 localStorage['wmc-show-boot-error']==='1'）才显示红条；
+     普通用户看不到报错，但问题仍会静默上报。 */
+  var VISIBLE = (function () {
+    try {
+      if (/[?&]debug=1/.test(location.search)) return true;
+      return localStorage.getItem('wmc-show-boot-error') === '1';
+    } catch (e) { return false; }
+  })();
+
   function show(msg) {
+    try { console.error('[WMC] 启动问题：' + msg); } catch (e) { /* 忽略 */ }
+    if (!VISIBLE) return;
     try {
       var bar = document.getElementById('wmcBootError');
       if (!bar) {
@@ -28,6 +39,7 @@
   }
 
   function appendLine(text) {
+    if (!VISIBLE) return;
     try {
       var bar = document.getElementById('wmcBootError');
       if (bar) bar.textContent += '\n\n' + text;

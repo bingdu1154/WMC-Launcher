@@ -72,4 +72,26 @@
   padding: 10px 12px !important;
   min-height: 64px;
 }
-.wmc-scope.is-simple .wmc-quick__title { font-size: var(--wmc-fs-sm) !important; }
+.wmc-scope.is-simple .wmc-quick__title { /* 保持原字号，简洁模式只减内容不改字号 */ }
+
+/* =============================================================================
+   简洁模式 · 首页只留「版本选择 + 启动游戏」
+   ========================================================================== */
+.wmc-scope.is-simple .wmc-quicks,
+.wmc-scope.is-simple [data-wmc-quicks],
+.wmc-scope.is-simple [data-wmc-recs],
+.wmc-scope.is-simple [data-wmc-almanac],
+.wmc-scope.is-simple .wmc-almanac,
+.wmc-scope.is-simple .wmc-hero__status,
+.wmc-scope.is-simple .wmc-hero__chips { display: none !important; }
+
+/* 首页在简洁模式下垂直居中一点，别顶着头 */
+.wmc-scope.is-simple .wmc-home .wmc-hero { margin-top: 4px; }
+
+/* 游戏下载页：把「最新正式版」大卡与搜索栏收起来，只留版本列表 */
+.wmc-scope.is-simple [data-wmc-dl-latest],
+.wmc-scope.is-simple .wmc-dl__latest,
+.wmc-scope.is-simple .wmc-dl__bar,
+.wmc-scope.is-simple .wmc-dl__search,
+.wmc-scope.is-simple .wmc-dl__refresh,
+.wmc-scope.is-simple .wmc-dl__count { display: none !important; }
