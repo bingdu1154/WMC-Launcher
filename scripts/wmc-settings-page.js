@@ -1137,7 +1137,11 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       memBtn.disabled = true; memResult.textContent = '正在清理缓存…';
       try {
         const r = await window.wmc.tools.memoryOptimize({ deep: false });
-        memResult.textContent = r && r.cacheMb ? `已清理缓存 ${r.cacheMb} MB` : '清理完成';
+        if (r && r.ok) {
+          memResult.textContent = `完成：进程内存 ${r.wsBefore} MB → ${r.wsAfter} MB，降低 ${r.dropPct}%（成功 ${r.okCount} 个进程）`;
+        } else {
+          memResult.textContent = '失败：' + ((r && r.reason) || '未知');
+        }
         await refreshMem();
       } finally { memBtn.disabled = false; }
     });
@@ -1148,7 +1152,7 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       try {
         const r = await window.wmc.tools.memoryOptimize({ deep: true });
         if (r && r.ok) {
-          memResult.textContent = `完成：使用中 ${r.beforePct}% → ${r.afterPct}%（释放 ${r.freedMb} MB，其中待机 ${r.standbyFreedMb} MB）`;
+          memResult.textContent = `完成：进程内存 ${r.wsBefore} MB → ${r.wsAfter} MB，降低 ${r.dropPct}%（系统可用 +${r.freedMb} MB，成功 ${r.okCount} 个进程）`;
         } else {
           memResult.textContent = '失败：' + ((r && r.reason) || '未知');
         }
@@ -1255,7 +1259,10 @@ export function mountSettingsPage(host, api = {}, params = {}) {
       ], t('settings.personalHint')),
       /* ★ 第 206 轮：游戏性能（JVM 预设） */
       section('视觉特效', [fxBlock], '这些开关只影响界面观感，不改游戏本身。'),
-      section('内存', [memBlock], '深度优化会清空待机列表与系统文件缓存，通常能让占用明显下降；需要管理员权限。'),
+      section('内存', [
+        memBlock,
+        fxSwitch('memAutoOptimize', '启动时自动优化内存', '启动器打开后自动压一次所有进程的工作集（不需要管理员，不等同于深度优化）。'),
+      ], '深度优化会清空待机列表与系统文件缓存，通常能让占用明显下降；需要管理员权限。'),
       section('游戏性能', [
         row('JVM 优化', jvmSeg, 'G1GC 分代调优，减少游戏中途的 GC 卡顿。改完下次启动生效。'),
         el('div', { class: 'wmc-set__jvmHint', text: jvmHintText() }),

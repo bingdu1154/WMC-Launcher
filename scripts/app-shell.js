@@ -258,6 +258,16 @@ mountBgm();
 mountCustomTitle();
 mountEffects();
 
+/* 启动时自动优化内存（设置里可关，不需要管理员） */
+setTimeout(async () => {
+  try {
+    const prefs = await import('./wmc-prefs.js');
+    if (prefs.readPrefs().memAutoOptimize === true) {
+      await window.wmc.tools.memoryOptimize({ deep: false });
+    }
+  } catch { /* 忽略 */ }
+}, 3000);
+
 /* 7) 第一次启动：讲清楚这是什么、守着什么原则（只出现一次） */
 maybeShowWelcome();
 
