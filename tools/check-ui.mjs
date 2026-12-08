@@ -108,6 +108,7 @@ const CSS_FILES = [
   'styles/wmc-tools.css',
   'styles/wmc-mobile.css',
   'styles/wmc-eula.css',
+  'styles/wmc-simple.css',
   'styles/preview.css',
 ];
 const PANEL_CSS_FILES = CSS_FILES.filter((f) => !f.endsWith('preview.css'));

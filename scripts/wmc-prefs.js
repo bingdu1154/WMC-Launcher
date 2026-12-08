@@ -45,6 +45,7 @@ export const DEFAULT_PREFS = {
   edgeFade: true,        // 页面贴边渐隐
   memAutoOptimize: true, // 启动时自动压一次内存
   reportAuto: true,      // 启动失败时自动上报（可在设置关闭）
+  simpleMode: false,     // 简洁模式：隐藏说明文字、收紧留白
   /* 全景专用：主题 / 转速(1-10) / 是否跟随鼠标 */
   panoTheme: 'overworld',
   panoSpeed: 5,
@@ -226,6 +227,7 @@ export function applyPrefs(prefs = readPrefs()) {
     /* ★ 第 214 轮：视觉特效 */
     const glassOn = prefs.glassOn === true;
     /* 液态玻璃由 wmc-liquid-glass.js 用 SVG 滤镜接管（类名仅作标记，不参与样式） */
+    scope.classList.toggle('is-simple', prefs.simpleMode === true);
     scope.classList.toggle('is-glass', glassOn);
     scope.style.setProperty('--wmc-glass-blur', String(Math.round((Number(prefs.glassBlur ?? 30) / 100) * 40)) + 'px');
     scope.style.setProperty('--wmc-glass-alpha', String((Number(prefs.glassAlpha ?? 50) / 100).toFixed(2)));

@@ -1,0 +1,75 @@
+@layer wmc.simple {
+/* 占位：真实规则在层外（本项目 @layer 顺序不可控） */
+.wmc-simple-anchor { --wmc-simple: 1; }
+} /* end @layer */
+
+/* =============================================================================
+   WMC · 简洁模式（第 239 轮）
+   -----------------------------------------------------------------------------
+   用户反馈：界面太乱、字太多、不整洁（参考 Modrinth 那种干净首屏）。
+   这里不是换皮肤，而是**隐藏说明性文字 + 收紧留白**：
+     · 所有 __hint / __desc / __note / __subtitle 之类的解释性小字
+     · 导航分组标题、角标、英文小标题
+     · 卡片里的次要说明行
+   功能一个不少，只是不把每个名词都解释一遍。
+   ========================================================================== */
+
+.wmc-scope.is-simple .wmc-set__hint,
+.wmc-scope.is-simple .wmc-set__fxHint,
+.wmc-scope.is-simple .wmc-set__sub,
+.wmc-scope.is-simple .wmc-set__memResult,
+.wmc-scope.is-simple .wmc-card__hint,
+.wmc-scope.is-simple .wmc-tools__desc,
+.wmc-scope.is-simple .wmc-toolbox__desc,
+.wmc-scope.is-simple .wmc-toolbox__hint,
+.wmc-scope.is-simple .wmc-credit__desc,
+.wmc-scope.is-simple .wmc-crash__hint,
+.wmc-scope.is-simple .wmc-crash__hintBody,
+.wmc-scope.is-simple .wmc-almanac__note,
+.wmc-scope.is-simple .wmc-ac__subtitle,
+.wmc-scope.is-simple .wmc-bgLayer__hint {
+  display: none !important;
+}
+
+/* 导航：去掉分组标题与角标，只留图标 + 名字 */
+.wmc-scope.is-simple .wmc-nav__group,
+.wmc-scope.is-simple .wmc-nav__badge,
+.wmc-scope.is-simple .wmc-nav__state { display: none !important; }
+
+/* 顶栏：只留中文标题 */
+.wmc-scope.is-simple .wmc-pageTitle__en { display: none !important; }
+
+/* 首屏：去掉欢迎语副标题与英文眉标 */
+.wmc-scope.is-simple .wmc-hero__eyebrow,
+.wmc-scope.is-simple .wmc-hero__sub { display: none !important; }
+
+/* 面板/卡片：收紧留白，减少分割线 */
+.wmc-scope.is-simple .wmc-panel,
+.wmc-scope.is-simple .wmc-card,
+.wmc-scope.is-simple .wmc-set__section { padding: 12px 14px !important; }
+
+.wmc-scope.is-simple .wmc-set__row { padding: 6px 0 !important; }
+
+.wmc-scope.is-simple .wmc-quicks,
+.wmc-scope.is-simple .wmc-recs__grid { gap: 8px !important; }
+
+/* 说明性区域整块隐藏（如设置页每节底部的长注解） */
+.wmc-scope.is-simple .wmc-set__sectionHint,
+.wmc-scope.is-simple .wmc-mp__hint,
+.wmc-scope.is-simple .wmc-about__desc { display: none !important; }
+
+/* 简洁模式：卡片里那一行解释也去掉，只留标题和数字 */
+.wmc-scope.is-simple .wmc-quick__desc,
+.wmc-scope.is-simple .wmc-inst__sub,
+.wmc-scope.is-simple .wmc-inst__hint,
+.wmc-scope.is-simple .wmc-instEmpty__hint,
+.wmc-scope.is-simple .wmc-recoEmpty__hint,
+.wmc-scope.is-simple .wmc-recoVer__meta,
+.wmc-scope.is-simple .wmc-mp__subtitle { display: none !important; }
+
+/* 快捷卡片变成纯图标卡：紧凑、整齐 */
+.wmc-scope.is-simple .wmc-quick {
+  padding: 10px 12px !important;
+  min-height: 64px;
+}
+.wmc-scope.is-simple .wmc-quick__title { font-size: var(--wmc-fs-sm) !important; }

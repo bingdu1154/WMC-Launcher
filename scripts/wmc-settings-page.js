@@ -1252,6 +1252,17 @@ export function mountSettingsPage(host, api = {}, params = {}) {
         row(t('settings.density'), densitySeg),
         row(t('settings.fontScale'), fontSeg),
         row(t('settings.motion'), motionSeg, t('settings.motionHint')),
+        row('界面风格', (() => {
+          const seg = segmented([
+            { value: 'full', label: '完整' },
+            { value: 'simple', label: '简洁' },
+          ], readPrefs().simpleMode === true ? 'simple' : 'full', (v) => {
+            writePrefs({ ...readPrefs(), simpleMode: v === 'simple' });
+            applyPrefs();
+            render();
+          }, '界面风格');
+          return seg;
+        })(), '简洁模式会隐藏说明文字与角标，只留功能本身。'),
         bgBlock,
         row('背景音乐', bgmRow, '循环播放，音量可调。文件会复制到启动器目录，删原文件不影响。'),
         row('标题栏', titleRow, '替换首页大标题与左上角品牌名，最多 20 个字符。留空恢复默认。'),
