@@ -124,12 +124,16 @@
   margin-bottom: 14px;
 }
 .wmc-scope.is-simple .wmc-hero__avatarInner {
-  width: 96px;
-  height: 96px;
-  border-radius: 12px;
+  width: 96px !important;
+  height: 96px !important;
+  min-width: 96px;
+  border-radius: 10px;
   font-size: 34px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  image-rendering: pixelated;
+  background-color: color-mix(in srgb, var(--wmc-ink) 12%, transparent);
 }
 
 /* 标题、版本行、按钮都居中 */

@@ -14,7 +14,7 @@
  */
 import { createResourceCard } from './wmc-download-center.js';
 import { createSelect } from './wmc-custom-select.js';
-import { el, formatBytes, iconSvg, on, qs } from './wmc-dom.js';
+import { applySkinHead, el, formatBytes, iconSvg, on, qs } from './wmc-dom.js';
 import { openCrashDialog, openJavaDialog, openMissingDialog, openRenameDialog } from './wmc-instance-dialog.js';
 import { mountPortal } from './wmc-portal.js';
 import { openInstallPanel } from './wmc-install-dialog.js';
@@ -128,13 +128,17 @@ export async function mountHome(host, { bridge, shell } = {}) {
         av.className = 'wmc-hero__avatar';
         hero.insertBefore(av, hero.firstChild);
       }
-      const navAv = document.querySelector('.wmc-nav__avatar');
-      if (navAv) {
-        av.innerHTML = '';
-        const clone = navAv.cloneNode(true);
-        clone.className = 'wmc-hero__avatarInner';
-        av.append(clone);
+      /* 不能直接克隆导航头像：applySkinHead 按 32px 算好了 background-size/position，
+         克隆到 96px 容器里就只显示左上角一块（用户看到的"乱改"就是这个）。
+         这里按 96px 重新绘制一次。 */
+      let inner = av.querySelector('.wmc-hero__avatarInner');
+      if (!inner) {
+        inner = document.createElement('span');
+        inner.className = 'wmc-hero__avatarInner wmc-nav__avatar';
+        av.append(inner);
       }
+      inner.textContent = '';
+      applySkinHead(inner, account?.skinUrl, (account?.name || 'W').charAt(0).toUpperCase());
     } catch { /* 忽略 */ }
   }
   /* 偏好变化 / 页面重建时也要跟着变：轮询（开销极低） */
